@@ -6,18 +6,29 @@ Project management repository for the **Aether Semiconductors Beta 2 Shipping Mi
 
 ## 🚀 Key Architectural Highlights
 
-### 1. The 2-Wave Staggered Pipeline
-Hardware and semiconductor manufacturing follows a pipelined continuous-flow model rather than a monolithic waterfall:
-* **Wave 1: The 90% Baseline Stream (Starts Nov 30, 2026)**
+### 1. The 2-Wave Staggered Pipeline & Governance Criteria
+
+Hardware and semiconductor manufacturing follows a pipelined continuous-flow model based on **Engineering Readiness** and **Supply Chain Lead Times**:
+
+| Criterion | **Wave 1 Stream (Fast-Turn Baseline)** | **Wave 2 Stream (Custom Rework & Long-Lead Staging)** |
+| :--- | :--- | :--- |
+| **Engineering Status** | 100% frozen / ready to procure immediately with **NO changes or rework**. | Parts requiring **engineering drawing updates, customer modifications, or rework** (3-week design window Nov 30 – Dec 18). |
+| **Lead Time Threshold**| Vendor supply/fabrication lead time is **$\le 1.5$ months ($\le 45$ days)**. | Vendor supply/fabrication lead time is **$> 1.5$ months (> 45 days)**. |
+| **PO Placement Rule**  | POs issued starting **Nov 30, 2026**; PO freeze at **[GATE 2]** by Dec 08. | **Long-lead parts with NO design changes have POs placed immediately on Nov 30** alongside Wave 1 to minimize delay. Custom-change parts have POs placed Dec 23 following design freeze. |
+| **Physical Staging**   | Inward QC, cleanroom cleaning (Dec 16 – Jan 08), and module packing (Jan 09 – Jan 14). | Arriving throughout mid-to-late January; cleanroom cleaning (Jan 09 – Jan 22), custom assembly & master crating (Jan 23 – Feb 02). |
+| **Shipping Release**   | **`[SHIPPING GATE 1]` (Jan 15, 2027)** for early core sub-assembly dispatch (Jan 15–20). | **`[SHIPPING GATE 2]` (Feb 05, 2027)** for final master crate dispatch and project closeout (Feb 05–15). |
+
+* **Wave 1 Milestones**:
   * **Procurement (`B2S-60`)**: Placed starting Nov 30, delivering Dec 15–22.
   * **Cleaning (`B2S-57`)**: Inward cleaning and double-bagging runs Dec 16 – Jan 08.
   * **Packaging (`B2S-58`)**: Module packaging into 900 GSM shipping boxes runs Jan 09 – Jan 14.
   * **`[SHIPPING GATE 1] (B2S-75)`**: Formal sign-off on Jan 15 for dispatching early core sub-assemblies.
   * **Dispatch (`B2S-76`)**: Jan 15 – Jan 20.
-* **Wave 2: The 10% Customer Design-Change Stream**
+* **Wave 2 Milestones**:
   * **Customer Engineering (`B2S-41`)**: 3-week design window (Nov 30 – Dec 18) for customer change requests.
+  * **Engineering Sign-off (`B2S-40`)**: Review with Rajneesh Dec 19 – Dec 22.
   * **Procurement (`B2S-77`)**: Dec 23 – Jan 08.
-  * **Cleaning (`B2S-78`)**: Jan 14 – Jan 22.
+  * **Cleaning (`B2S-78`)**: Jan 09 – Jan 22.
   * **Packaging (`B2S-80`)**: Custom assembly packaging and master crating runs Jan 23 – Feb 02.
   * **`[SHIPPING GATE 2] (B2S-82)`**: Final project dispatch release on Feb 05.
   * **Dispatch (`B2S-65`)**: Feb 05 – Feb 15.

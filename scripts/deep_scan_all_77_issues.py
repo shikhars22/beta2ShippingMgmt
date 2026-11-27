@@ -1,10 +1,11 @@
+import os
 import httpx
 import json
 
 JIRA_URL = "https://aether-semiconductors.atlassian.net"
 JIRA_AUTH = (
     "shikharkumar.gupta@aethersemiconductors.com",
-    "ATATT3xFfGF0FPbQgGR8Bo42RsQ5AEyDGmRZFz3mxr0QDwNUi6oXv4oXdDtbK3RjElQps_tRA5IXFJcDslNFDW6xacyaQg2Hh5XYJPzqI4G1tWjFd9cSSwF9UzVXz-TjJOcEGA1ciE5Bobenb1gTCi-G6gy99TTGkB31nLaX6NIut5xdjuuYoKY=7D56521D"
+    os.environ.get("JIRA_API_TOKEN", "YOUR_JIRA_API_TOKEN")
 )
 
 # 1. Fetch all 77 issues
@@ -151,5 +152,5 @@ if conflicts:
 else:
     print("\n✓ ZERO RED LINKS EXIST IN PROJECT B2S!")
 
-with open(r"c:\Users\ShikharKumarGupta\Downloads\code\beta2ShippingMgmt\deep_scan_results.json", "w", encoding="utf-8") as f:
+with open(r"c:\Users\ShikharKumarGupta\Downloads\code\beta2ShippingMgmt\data\deep_scan_results.json", "w", encoding="utf-8") as f:
     json.dump({"conflicts": conflicts, "clean_count": len(clean), "anomalies": internal_date_conflicts}, f, indent=2)
