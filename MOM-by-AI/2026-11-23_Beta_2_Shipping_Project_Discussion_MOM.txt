@@ -1,0 +1,71 @@
+Meeting: Beta 2 Shipping Project Discussion
+Date: 2026-11-23
+Share Link: https://notes.wisprflow.ai/shared/UvZPdsCFeGdJU6MRtKkV7tGf_S8YdQzz5tPSwWg_X0k
+
+=== MINUTES OF MEETING / AI SUMMARY ===
+
+Beta 2 packaging deliverables defined: per-assembly slides (dimensions, STEP file, packing type, packing material) and a complete packaging material list due Thursday; showerhead ships as two sub-assemblies plus individual parts.
+
+### Inventory Storage
+- The current site is the only storage location; racks are needed, but sizing depends on which parts and quantities are kept.
+    - Packing material cannot be stored in-house because it takes too much space; only Beta 2 parts should be kept
+- Packing quantities and sizes depend on packaging requirements still awaited from engineering.
+
+### ESC Packaging Requirements
+- Kunwar Pratap built an Excel of part dimensions from CAD; e.g. focus ring needs a minimum 408 mm by 408 mm by 42 mm enclosure, excluding foam.
+    - Packing category, state (assembled or separate) and some masses still to be filled
+- Feedback: listing part sizes in Excel is not enough; measure the overall envelope of each sub-assembly as it will actually ship.
+- Parts 5, 7, 8 and 9 go in separate small boxes placed inside a big box, properly sealed with compression foam.
+- Plan is to eventually group all components into roughly 5 to 7 box types; individual parts for spares (per Manikya Vajpayee's request) are second priority.
+
+### Slide Format for Packaging Suppliers
+- Beta 1 approach was per-part dimensions agreed with the supplier; Beta 2 needs assembly-level dimensions to simplify box and foam procurement.
+- Each slide needs: assembly dimensions, linked STEP file, type of packing (foam or box only), and packing material (foam type, outer box GSM).
+    - Outer box options: wooden or 600 to 700 GSM; ceramic parts need about 700 to 1000 GSM
+- Loose parts (e.g. M4 35 SH screws, O-rings) should travel in the same box as their assembly, such as the mounting ring box.
+
+### Showerhead Shipping Breakdown
+- Stage 1 and stage 2 assemblies (showerhead, mounting ring, ceramic combined) are the two main sub-assemblies, shipped separately.
+    - Packaging sized on each sub-assembly's maximum length, width and height
+- ICP coil ships with the bulkhead plate as a sub-assembly; RF cage, flange and remaining fittings ship individually and are fitted on site.
+- Assembly fixtures are already at the customer; screws and supporting BOM parts were already sent.
+
+### Other Beta 2 Equipment
+- Heater-filter box, temperature controller, RF gen and match boxes, and heat exchangers ship whole in Beta 2.
+- RF generator and match boxes are already packed and only need final-stage packing; cowl and ICP packaging remain pending.
+
+### Packing Location and Material Procurement
+- Whether packing happens at the office or IIT Mandi is undecided; in Beta 1 the inner core was packed at Mandi, then put in wooden boxes.
+    - Final foam and boxes must be ready before parts go to Mandi for cleaning
+- Material lead times are long, so a consolidated list of packaging materials and equipment (e.g. a vacuum packing machine) is needed quickly.
+
+### Cleaning Specification Draft
+- Devatade Tarun's draft segregates parts by exposure (vacuum/chamber vs gray area) and by material (metals, ceramics, polymers/electrical).
+- Cleanliness is graded A to D via particle counts; vacuum-exposed ceramic focus ring is grade A (highest cleanliness).
+- Process: damage inspection, contamination removal, DI water rinse, ultrasonication, IPA, N2 dry, optional vacuum bake, final inspection.
+    - Ultrasonication 10 to 12 minutes for metals, limited to 5 to 7 minutes for ceramics
+    - Clean-room packing in ISO 5 with 1 to 3 layers by grade; labeling and cartons in class 7 or 8
+- For complete mixed-material assemblies like the showerhead, cleaning before packaging is a dry wipe with IPA and lint-free cloths.
+
+### Engineering Readiness
+- Shashikant Pandey has design changes in progress and more to identify; document-level updates will follow.
+
+### Packaging Execution Ownership
+- Abhinav Ranjan raised that no single POC handles physical packing, labeling and strapping; in Beta 1 it was done ad hoc by several people.
+- Small items (PP corrugated sheets, foam cut to size) can be packed in-house; assembled cowl exceeds 40 kilo and needs an external wooden case.
+- No crane on site; recruitment for a dedicated packaging person is underway, and the POC decision is deferred until design work completes.
+- A manual pallet lifter is not available and must be procured.
+
+### Next Steps
+- (Vimalan Francis) Create component list: parts on hand, parts to order, and parts to keep in inventory
+- (Shashikant Pandey) Share assembly instructions for showerhead, ESC and cowl with Kunwar Pratap
+- (Shashikant Pandey) Discuss design changes with Rajneesh Kumar and update affected documents
+- (Kunwar Pratap) Prepare per-assembly packaging slides (dimensions, STEP file, packing type, material) incl. heater-filter and temperature controller
+- (Devatade Tarun) Complete cleaning spec, classify parts by grade, list required cleaning materials and share with Vimalan Francis
+- (Abhinav Ranjan) Add manual pallet lifter to the procurement list
+- (Everyone) Consolidate complete packaging material and equipment list for ordering by Thursday, 2026-11-26
+
+### Decisions Made
+- First priority is packaging for current Beta 2 shipping conditions; individual spare-part packaging comes second
+- Foam material and outer box GSM defined in 4 to 5 categories on a common first slide
+- Heater-filter box and temperature controller packaging will be made in-house

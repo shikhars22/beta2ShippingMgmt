@@ -1,0 +1,64 @@
+Meeting: Beta 2 Shipping Standup Meeting
+Date: 2026-11-24
+Share Link: https://notes.wisprflow.ai/shared/5XxDP8klrrm9tF6bFfJUpLAo8Pm6rsy0QaaIQ6KkKZI
+
+=== MINUTES OF MEETING / AI SUMMARY ===
+
+Beta 2 has 7 changes (5 chuck, 2 shower head). Unchanged BOM parts will be flagged for early ordering. Packaging uses 900 GSM plastic boxes consolidated in one wooden crate.
+
+### BOM Changes and Early Ordering
+- Beta 2 has 7 changes in total: 5 in the chuck and 2 in the shower head, tracked so far in a PPT.
+- The full ICP shower head and ESC BOM Excel lacks a column showing which parts change.
+    - Each line should show the new Beta 2 part number where applicable, otherwise NA, so nothing is missed
+- Goal is to list unchanged parts quickly so quotes and ordering can start, and to begin talks with suppliers of affected parts.
+- Helium line assembly is the one major open change. It needs internal alignment based on customer feedback; no new customer requirements are coming.
+- Saad suggested reworking extra Beta 1 parts already ordered (2 to 3 qty) instead of buying new ones, e.g. sending a part back to the supplier for fixing.
+    - Rework vs new part decides what procurement proceeds
+
+### Quality and Cleaning Spec
+- Quality plan: suppliers report reworked dimensions and finishes, the report is verified on site, and an engineer reviews it and adds comments or recommendations.
+- Devatade Tarun is grouping ESC and shower head parts by material, classed as grade A (vacuum parts needing minimal particles), then assigning a cleaning process per material.
+- Devatade Tarun proposed double vacuum packing grade A items like the focus ring and full chuck assembly, as some OEM parts arrive vacuum packed and need not be reopened.
+    - Rajneesh Kumar will review the document before commenting
+- The cleaning spec needs Rajneesh Kumar's sign-off.
+
+### Packaging Plan
+- Packages identified so far from the shower head BOM: shower head core assembly, ICP coil sub assembly, flange assembly. More to follow.
+- Loose screws are clubbed with their assemblies, e.g. six M4 bolts with the shower head core assembly.
+- PPT lists contents, material types, weight, volume and bounding box per package. Shower head core is about 20 kg; supplier previously used two PP corrugated boxes.
+- Wooden box per assembly was rejected because each would need a custom build. 900 GSM was picked over 1000 or 1200 GSM since stock already exists.
+- Dimensions go to the foam supplier first (allowing 20 or 30 mm foam), then the plastic sheet box is sized. Boxes may be made in-house or by a supplier.
+- Rajneesh Kumar: shower head needs only 2 or 3 box types; ESC cowl assembly gets one complete box, with chuck, focus ring and peripherals as individual items.
+- Packaging and cleaning materials must meet semiconductor requirements, and the work should close quickly rather than be reviewed daily.
+
+### Other Items to Pack
+- Heater, filter and temperature controller ship as assemblies, so only overall length, width and height are needed.
+- ESC power supply is missing from the BOM and needs its own box and foam (small, under 30 cm).
+- Plasma system (RF generator, match box, RF coaxial and sync cables) is already packed and cleaned; it only needs cross-verification.
+
+### Packaging Supplier and Procurement
+- Payment to packaging supplier Paradise Enterprise is still pending despite being raised with Manikya Vajpayee more than five to six times.
+- Beta 2 needs only 5 to 10 units while the supplier may ask for a minimum of 25 to 50; design should not change afterward to avoid issues in later shipments.
+- Foam approach (die cut or individual parts) is still open; boxes likely made in-house.
+- Procurement list should cover cleaning materials, packaging materials and equipment: vacuum packing machine, stapler, larger labels (current ones were too small), trolley, a lifter around 10 to 15 thousand.
+- List should be shared in this meeting and with Manikya Vajpayee before contacting suppliers, so everything is documented.
+
+### Next Steps
+- (Kunwar Pratap) Complete shower head and chuck packaging in the PPT today (Nov 24)
+- (Kunwar Pratap) Gather dimensions for heater, filter, temperature controller, ESC power supply and tools, today or Nov 25
+- (Kunwar Pratap) Share packaging purchase needs with Vimalan Francis by Nov 25 afternoon
+- (Kunwar Pratap) Have the full packaging PPT ready by Thursday, Nov 26
+- (Devatade Tarun) Share first draft of cleaning spec and part classification with Rajneesh Kumar today (Nov 24) for sign-off
+- (Devatade Tarun) Share cleaning and packaging material needs with Vimalan Francis by Nov 25 afternoon
+- (Rajneesh Kumar) Review Devatade Tarun's cleaning spec and vacuum packing proposal
+- (Rajneesh Kumar) Follow up on Paradise Enterprise payment and discuss lowest possible order quantity
+- (Shashikant Pandey) Add and fill a changed/unchanged column (new part number or NA) in the full BOM
+- (Vimalan Francis) Check with Shashikant Pandey whether Beta 1 parts can be reworked, finalize by Nov 24 or Nov 25 morning
+- (Vimalan Francis) Start conversations with suppliers of affected parts
+- (Vimalan Francis) Prepare full procurement list (materials, equipment, labels, trolley, lifter) by Nov 25 second half or Nov 26 first half
+- (Vimalan Francis, Rajneesh Kumar and Shashikant Pandey) Align internally on helium line assembly change for Beta 2
+
+### Decisions Made
+- Individual packages use 900 GSM plastic sheet boxes, consolidated into one wooden box for shipping
+- Existing tools are reused for Beta 2; no new toolkit purchase
+- Already packed plasma system items are shipped as is, not repacked

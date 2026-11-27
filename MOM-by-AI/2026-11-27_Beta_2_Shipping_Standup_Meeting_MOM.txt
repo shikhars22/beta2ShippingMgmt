@@ -1,0 +1,66 @@
+Meeting: Beta 2 Shipping Standup Meeting
+Date: 2026-11-27
+Share Link: https://notes.wisprflow.ai/shared/EYSHslhF8F_2T3YqpbMlenpMNVd621zsihFmbi2RYrw
+
+=== MINUTES OF MEETING / AI SUMMARY ===
+
+Beta 2 cleaning/packaging spec needs flow charts, images and foam/corrugated details, now due Monday; procurement list is blocked on engineering inputs; lower-level BOMs due Monday, inventory check Wednesday.
+
+### Plan and Resourcing
+- Plan links task dependencies across four streams: engineering, Vimalan Francis's procurement work, cleaning, and packaging. Procurement is the most congested.
+- Vimalan Francis needs a backup. Rajneesh Kumar will identify the person, and Vimalan Francis must train them on tasks and responsibilities.
+
+### Cleaning and Packaging Specification Draft
+- Devatade Tarun's draft (3 days overdue) now groups cleaning by material, each step referencing SEMI or ISO standards.
+    - Metals (stainless steel exceptions); aluminium, ceramics, weldments/brazed and coated parts share one procedure
+    - Polymers/seals: ultrasonic clean with ultra-pure DI water
+    - Electrical components
+- Validation options: liquid particle counter, laser, optical tape scan, and millipore method, applied after every cleaning step.
+- Packaging: at least two layers, first 6 mm or greater polyethylene, with nitrogen purge and IPA cleaning per one standard.
+- Still to add: effluent management (raised by Shikhar) and maximum particle counts for moving parts between clean rooms.
+
+### Spec Review Feedback
+- Add a step-wise flow chart of the cleaning process, since it is a process from part arrival onward.
+- Add images of cleaning methods and precautions so untrained staff understand them, including coated parts (e.g. yttria, alumina) and polymers.
+- Packaging section needs polybag images, specified bag thickness, and vacuum packing for all vacuum system parts wherever applicable, not only vacuum-based parts.
+- Final packaging (corrugated, foam) must be included since the spec covers parts, sub-assemblies, critical chamber parts and assembled modules.
+- Goal is one spec number, cited on every part and assembly drawing, covering both cleaning and packaging.
+- Engineering reviews should be kept separate from this PM meeting; 15 minutes went to item 1 of 17.
+
+### Action Item Status
+- Cleaning materials and quantities list shared with Vimalan Francis: marked done.
+- Supplier follow-up (Paradise and others) already communicated; payment action is pending with Manikya Vajpayee.
+- Consolidated procurement list (due today) is blocked: needs final screw and polymer part inputs from engineering, plus final packaging and cleaning data.
+- Packaging PPT first draft shared; 7:00 PM review with Manikya Vajpayee on clubbed SMDs; changes possible next week.
+- Done: packaging dimensions, individual vs SMD configuration (a few doubts to settle after today's meeting), part dimensions per box, categorization by cleaning type.
+- Engineering changes with Rajneesh Kumar: parts needing new design, revision or new part numbers are marked; work in progress, target 30th.
+
+### Beta 1 / Beta 2 Common Parts and Sensor Kit
+- Identifying common parts depends on the electrical team's lower-level BOMs so no small component is missed when ordering.
+- Sensor cable assemblies are built in-house from sensors, connectors and labels; the kit holds temperature controller, heater filter, RTD filter and cables.
+- Last shipment sent these items separately due to differing lead times; next shipment can send them together.
+- Ratul will be included going forward, so orders by Harshita or Vimalan Francis go out on time.
+
+### Inventory, Venue and Clean Room Layout
+- Inventory space is decided; packaging will happen here and partly at a site that sounded like 'Mundi'.
+- MEP layout from Quark City expected Monday. Sanjeev asked for layout, drawings and equipment manuals, but no equipment is being installed, only a clean room with filters and acrylic flooring.
+- A reference photo, likely the clean room notification from a supplier that sounded like 'Prayo India', can be shared with him.
+
+### Procurement Consolidation
+- Screws are bought in one place, so engineering must finalize all screw details upfront; no last-minute orders before assembly.
+- All polymer parts are to be finalized on current and upcoming designs and sourced from a single supplier.
+- Extra PEEK washers may be needed for future beta 2; procurement already adds 1 to 2 extra screws and 2 to 3 extra PEEK washers, judged enough.
+
+### Next Steps
+- (Speaker 2) Check with the supplier again today on pending follow-ups
+- (Devatade Tarun) Update spec: flow chart, images, coating/polymer precautions, bag thickness, vacuum packing, effluent management, particle limits; by Monday
+- (Devatade Tarun) Add corrugated and foam final packaging details to the spec, coordinating with Shashikant Pandey
+- (Kunwar Pratap) Finalize packaging PPT after the 7:00 PM review with Manikya Vajpayee, by Monday
+- (Rajneesh Kumar) Identify a backup resource for Vimalan Francis
+- (Shashikant Pandey) Check inventory against the lower-level BOMs for common beta 1/beta 2 parts by Wednesday
+- (Vikas Kumar) Share all lower-level BOMs and the BOM link with Shashikant Pandey by Monday
+- (Vimalan Francis) Train and develop the new backup resource on tasks and responsibilities
+
+### Decisions Made
+- No storage racks will be purchased; existing tables will be used for inventory.
+- Beta 2 sensor items are treated as one kit, and the beta 1 BOM will show the kit with its parts the same way.

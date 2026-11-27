@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.env
+.venv/
+env/
+venv/
+
+# Temporary and Backups
+*.tmp
+*_Backup.docx
+.DS_Store
+Thumbs.db
+
+~$*
+
