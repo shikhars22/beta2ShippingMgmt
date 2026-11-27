@@ -44,7 +44,15 @@ Hardware and semiconductor manufacturing follows a pipelined continuous-flow mod
 ## 📁 Repository Structure
 
 * `Transcripts/` — Plaintext verbatim transcripts archived directly from Wispr Flow.
-* `MOM by AI/` — Minutes of Meeting (MOM) and executive AI summaries from standup meetings.
+* `MOM-by-AI/` — Minutes of Meeting (MOM) and executive AI summaries from standup meetings.
 * `Beta2_Shipping_Standup_Agenda_and_Project_Health_Report 27-11-2026.docx` — Live Word agenda and status report with standup decisions.
-* `execute_two_wave_pipeline.py` — Automation script implementing Wave 1 and Wave 2 pipeline in Jira.
-* `verify_final_status.py` — Dependency validation script ensuring 0 red timeline conflicts.
+* `scripts/` — Automated Jira Cloud synchronization, gate configuration, and conflict detection scripts:
+  * `scripts/deep_scan_all_77_issues.py` — Exhaustive scanner verifying all 77 issues and 126 dependency links across all relationship types.
+  * `scripts/execute_two_wave_pipeline.py` — Pipeline automation orchestrating Wave 1 (90% baseline) and Wave 2 (10% custom changes).
+  * `scripts/execute_complete_gate_architecture.py` — Complete 6-gate architectural setup and Epic parent linking.
+  * `scripts/verify_final_status.py` — Post-execution timeline verification.
+* `data/` — JSON metadata, gate mappings, and scan audit reports:
+  * `data/deep_scan_results.json` — Deep scan verification record confirming 0 red links across all 77 issues.
+  * `data/red_links_analysis.json` — Root-cause chronological conflict report.
+  * `data/all_6_gates.json` — Comprehensive gate key and target date metadata.
+* `old docs/` — Historical references and previous meeting document revisions.
