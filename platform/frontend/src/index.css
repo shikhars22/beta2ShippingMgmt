@@ -1,0 +1,94 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ── Aether Editorial & Prismatic Design System (Inspired by Work Log Post Generator) ── */
+:root {
+  --canvas: #fcfbf7;
+  --surface: #ffffff;
+  --surface-subtle: #f4f2eb;
+  --ink: #111111;
+  --ink-muted: #5c5c5c;
+  --border-hairline: rgba(17, 17, 17, 0.1);
+  --prism-gradient: linear-gradient(90deg, #4f46e5 0%, #2563eb 25%, #16a34a 52%, #eab308 75%, #dc2626 100%);
+
+  /* Semantic R/G/B Status Tokens */
+  --status-red: #dc2626;
+  --status-red-bg: rgba(220, 38, 38, 0.1);
+  --status-red-border: rgba(220, 38, 38, 0.3);
+
+  --status-green: #16a34a;
+  --status-green-bg: rgba(22, 163, 74, 0.1);
+  --status-green-border: rgba(22, 163, 74, 0.3);
+
+  --status-blue: #2563eb;
+  --status-blue-bg: rgba(37, 99, 235, 0.1);
+  --status-blue-border: rgba(37, 99, 235, 0.3);
+}
+
+.dark {
+  --canvas: #0b0c0f;
+  --surface: #14151a;
+  --surface-subtle: #1c1e26;
+  --ink: #fcfbf7;
+  --ink-muted: #9ca3af;
+  --border-hairline: rgba(252, 251, 247, 0.11);
+
+  --status-red: #f87171;
+  --status-red-bg: rgba(248, 113, 113, 0.14);
+  --status-red-border: rgba(248, 113, 113, 0.35);
+
+  --status-green: #4ade80;
+  --status-green-bg: rgba(74, 222, 128, 0.14);
+  --status-green-border: rgba(74, 222, 128, 0.35);
+
+  --status-blue: #60a5fa;
+  --status-blue-bg: rgba(96, 165, 250, 0.14);
+  --status-blue-border: rgba(96, 165, 250, 0.35);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  background-color: var(--canvas);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+h1, h2, h3, .font-serif-display {
+  font-family: 'Bodoni Moda', 'Georgia', serif;
+  letter-spacing: -0.015em;
+}
+
+.aether-card {
+  background-color: var(--surface);
+  border: 1px solid var(--border-hairline);
+  transition: background-color 0.25s ease, border-color 0.25s ease;
+}
+
+.aether-subtle {
+  background-color: var(--surface-subtle);
+  border: 1px solid var(--border-hairline);
+}
+
+.prism-hairline {
+  height: 2px;
+  background: var(--prism-gradient);
+}
+
+/* Custom sleek scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(128, 128, 128, 0.3);
+  border-radius: 9999px;
+}

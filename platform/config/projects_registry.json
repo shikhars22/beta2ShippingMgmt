@@ -1,0 +1,103 @@
+{
+  "active_project_id": "b2s",
+  "projects": [
+    {
+      "id": "b2s",
+      "name": "Beta 2 Shipping",
+      "code": "B2S",
+      "description": "Aether Semiconductors Beta 2 Semiconductor Shipping Milestone (Wave 1 & Wave 2 Staggered Pipeline)",
+      "jira_url": "https://aether-semiconductors.atlassian.net",
+      "jira_username": "shikharkumar.gupta@aethersemiconductors.com",
+      "jira_project_key": "B2S",
+      "custom_fields": {
+        "start_date": "customfield_10015",
+        "assigned_to": "customfield_10077",
+        "planner_start": "customfield_10084",
+        "planner_due": "customfield_10083"
+      },
+      "planner_plan_id": "Z63IUvYBBkOqxD-6kzWT7-EAFK0m",
+      "m365_group_id": "6c690939-d0b0-4a6b-b492-5fd7b107962c",
+      "wave_targets": {
+        "wave1_release": "2027-01-17",
+        "wave2_release": "2027-02-05"
+      },
+      "categories": {
+        "category1": "B2",
+        "category2": "Packaging",
+        "category3": "Wave 1",
+        "category4": "Wave 2",
+        "category5": "Awaiting Review",
+        "category6": "Gate",
+        "category9": "Engineering readiness",
+        "category13": "B1",
+        "category18": "Product realization",
+        "category21": "Cleaning"
+      },
+      "owners": [
+        {
+          "name": "Shikhar Kumar Gupta",
+          "email": "shikharkumar.gupta@aethersemiconductors.com",
+          "aad_id": "a72e59c5-05ab-48f6-aa75-f3fd1c7a42ea",
+          "role": "Project Lead / Governance"
+        },
+        {
+          "name": "Kunwar Pratap",
+          "email": "kunwar.pratap@aethersemiconductors.com",
+          "aad_id": "ad6dab79-e214-4859-94c4-e52aa85fdebe",
+          "role": "Packaging Lead"
+        },
+        {
+          "name": "Devatade Tarun",
+          "email": "devatade.tarun@aethersemiconductors.com",
+          "aad_id": "c3d4b6ca-6763-492c-81f1-1bb506501674",
+          "role": "Cleaning & Cleanroom Lead"
+        },
+        {
+          "name": "Vimalan Francis",
+          "email": "vimalan.francis@aethersemiconductors.com",
+          "aad_id": "6b927674-b40a-427d-b234-7ee0d401efce",
+          "role": "Procurement & Logistics Lead"
+        },
+        {
+          "name": "Shashikant Pandey",
+          "email": "shashikant.pandey@aethersemiconductors.com",
+          "aad_id": "92536735-c19f-4130-ad66-fe9390f9e82e",
+          "role": "Engineering & CAD Lead"
+        },
+        {
+          "name": "Rajneesh Kumar",
+          "email": "rajneesh.kumar@aethersemiconductors.com",
+          "aad_id": "77f80dc5-242e-4edd-92dc-87671cbc100b",
+          "role": "Technical Sign-Off & Review"
+        },
+        {
+          "name": "Vikrant Kumar",
+          "email": "vikrant.kumar@aethersemiconductors.com",
+          "aad_id": "3ed79bfd-9b9d-4187-a847-f42cd955d828",
+          "role": "Operations & Quality"
+        },
+        {
+          "name": "Abhijeet Singh",
+          "email": "abhijeet.singh@aethersemiconductors.com",
+          "aad_id": "98f71064-4f74-4373-9050-1bd3eab25ee5",
+          "role": "Mechanical & CAD Support"
+        }
+      ],
+      "gates": [
+        {"stage": "Gate 1: Design Freeze", "wave": "Wave 1", "key": "B2S-69"},
+        {"stage": "Gate 1: Design Freeze", "wave": "Wave 2", "key": "B2S-40"},
+        {"stage": "Gate 2: PO Freeze", "wave": "Wave 1", "key": "B2S-70"},
+        {"stage": "Gate 2: PO Freeze", "wave": "Wave 2", "key": "B2S-77"},
+        {"stage": "Gate 3: Cleanroom ISO", "wave": "Shared", "key": "B2S-71"},
+        {"stage": "Gate 4: Staging & IQC", "wave": "Wave 1", "key": "B2S-72"},
+        {"stage": "Gate 4: Staging & IQC", "wave": "Wave 2", "key": "B2S-78"},
+        {"stage": "Gate 5: Cleanliness", "wave": "Wave 1", "key": "B2S-73"},
+        {"stage": "Gate 5: Cleanliness", "wave": "Wave 2", "key": "B2S-79"},
+        {"stage": "Gate 6: PSI & Packing", "wave": "Wave 1", "key": "B2S-74"},
+        {"stage": "Gate 6: PSI & Packing", "wave": "Wave 2", "key": "B2S-81"},
+        {"stage": "Shipping Release", "wave": "Wave 1", "key": "B2S-75"},
+        {"stage": "Shipping Release", "wave": "Wave 2", "key": "B2S-82"}
+      ]
+    }
+  ]
+}
