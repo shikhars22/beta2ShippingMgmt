@@ -35,20 +35,25 @@ Hardware and semiconductor manufacturing follows a pipelined continuous-flow mod
 
 ---
 
-## 🏁 The Complete 6-Gate Governance Architecture
+## 🏁 The Complete 6-Gate Governance Architecture & Wave Tagging Taxonomy
 
-| Gate Key | Milestone Summary | Target Date | Parent Epic |
-| :--- | :--- | :--- | :--- |
-| **`B2S-69`** | `[GATE 1] Freeze Baseline Design, Specs, and BOMs` | **Dec 02, 2026** | `B2S-4` (*Ensure engineering readiness*) |
-| **`B2S-70`** | `[GATE 2] Freeze Wave 1 & Long-Lead Purchase Orders` | **Dec 08, 2026** | `B2S-5` (*Realize the product*) |
-| **`B2S-71`** | `[GATE 3] Certify Cleanroom Facility & ISO Compliance` | **Jan 04, 2027** | `B2S-46` (*Construct cleanrooms in office*) |
-| **`B2S-72`** | `[GATE 4] Stage, Inspect, and Kit Wave 1 Baseline Parts` | **Jan 04, 2027** | `B2S-5` (*Realize the product*) |
-| **`B2S-73`** | `[GATE 5A] Sign Off on Wave 1 Part Cleanliness & Bagging` | **Jan 08, 2027** | `B2S-3` (*Complete cleaning*) |
-| **`B2S-74`** | `[GATE 6A] Sign Off on Wave 1 Pre-Shipment Inspection (PSI)`| **Jan 14, 2027** | `B2S-2` (*Complete packaging*) |
-| **`B2S-75`** | `[SHIPPING GATE 1] Release Dispatch Wave 1` | **Jan 15, 2027** | `B2S-61` (*Ship finalized packages*) |
-| **`B2S-79`** | `[GATE 5B] Sign Off on Wave 2 Part Cleanliness` | **Jan 22, 2027** | `B2S-3` (*Complete cleaning*) |
-| **`B2S-81`** | `[GATE 6B] Sign Off on Final Pre-Shipment Inspection (PSI)` | **Feb 02, 2027** | `B2S-2` (*Complete packaging*) |
-| **`B2S-82`** | `[SHIPPING GATE 2] Release Final Dispatch Wave 2` | **Feb 05, 2027** | `B2S-61` (*Ship finalized packages*) |
+All stage gates and functional wave transition tasks are tagged across **Jira Cloud** (via `labels`) and **Microsoft Teams Planner** (via dedicated color category tags: `Wave 1`, `Wave 2`, and `Gate`).
+
+| Lifecycle Stage | Wave Stream | Task / Gate Key | Milestone Summary | Target Date | Parent Epic | Jira Tags | Planner Tags |
+| :--- | :---: | :--- | :--- | :--- | :--- | :--- | :--- |
+| **Gate 1: Design Freeze** | **Wave 1** | **`B2S-69`** | `[GATE 1] Freeze Baseline Design, Specs, and BOMs` | **Dec 04, 2026** | `B2S-4` | `Wave1`, `Gate`, `Milestone` | `B2`, `Wave 1`, `Gate`, `Eng` |
+| | **Wave 2** | **`B2S-40`** | `Review Wave 2 customer engineering changes with Rajneesh` | **Dec 22, 2026** | `B2S-4` | `Wave2`, `Gate`, `Milestone` | `B2`, `Wave 2`, `Gate`, `Eng` |
+| **Gate 2: PO Freeze** | **Wave 1** | **`B2S-70`** | `[GATE 2] Freeze Wave 1 & Long-Lead Purchase Orders` | **Dec 10, 2026** | `B2S-5` | `Wave1`, `Gate`, `Milestone` | `B2`, `Wave 1`, `Gate`, `Prod` |
+| | **Wave 2** | **`B2S-77`** | `Procure Wave 2 parts (Customer Changes & Long-Lead > 1.5 Mo)` | **Jan 08, 2027** | `B2S-5` | `Wave2`, `Gate`, `Milestone` | `B2`, `Wave 2`, `Gate`, `Prod` |
+| **Gate 3: Cleanroom ISO** | **Shared** | **`B2S-71`** | `[GATE 3] Certify Cleanroom Facility & ISO Compliance` | **Jan 05, 2027** | `B2S-46` | `Wave1`, `Wave2`, `Gate` | `B2`, `Wave 1`, `Wave 2`, `Gate` |
+| **Gate 4: Staging & IQC** | **Wave 1** | **`B2S-72`** | `[GATE 4] Stage, Inspect, and Kit Wave 1 Baseline Parts` | **Jan 05, 2027** | `B2S-5` | `Wave1`, `Gate`, `Milestone` | `B2`, `Wave 1`, `Gate`, `Prod` |
+| | **Wave 2** | **`B2S-78`** | `Clean and bag Wave 2 parts (Customer-Modified & Long-Lead Parts)` | **Jan 22, 2027** | `B2S-3` | `Wave2`, `Gate`, `Milestone` | `B2`, `Wave 2`, `Gate`, `Clean` |
+| **Gate 5: Cleanliness Sign-off** | **Wave 1** | **`B2S-73`** | `[GATE 5A] Sign Off on Wave 1 Part Cleanliness & Bagging` | **Jan 09, 2027** | `B2S-3` | `Wave1`, `Gate`, `Milestone` | `B2`, `Wave 1`, `Gate`, `Clean` |
+| | **Wave 2** | **`B2S-79`** | `[GATE 5B] Sign Off on Wave 2 Part Cleanliness & Integration` | **Jan 23, 2027** | `B2S-3` | `Wave2`, `Gate`, `Milestone` | `B2`, `Wave 2`, `Gate`, `Clean` |
+| **Gate 6: PSI & Packing** | **Wave 1** | **`B2S-74`** | `[GATE 6A] Sign Off on Wave 1 Pre-Shipment Inspection (PSI)` | **Jan 16, 2027** | `B2S-2` | `Wave1`, `Gate`, `Milestone` | `B2`, `Wave 1`, `Gate`, `Pack` |
+| | **Wave 2** | **`B2S-81`** | `[GATE 6B] Sign Off on Final Pre-Shipment Inspection (PSI)` | **Feb 04, 2027** | `B2S-2` | `Wave2`, `Gate`, `Milestone` | `B2`, `Wave 2`, `Gate`, `Pack` |
+| **Shipping Release** | **Wave 1** | **`B2S-75`** | `[SHIPPING GATE 1] Release Dispatch Wave 1` | **Jan 17, 2027** | `B2S-61` | `Wave1`, `Gate`, `Milestone` | `B2`, `Wave 1`, `Gate` |
+| | **Wave 2** | **`B2S-82`** | `[SHIPPING GATE 2] Release Final Dispatch Wave 2` | **Feb 05, 2027** | `B2S-61` | `Wave2`, `Gate`, `Milestone` | `B2`, `Wave 2`, `Gate` |
 
 ---
 
