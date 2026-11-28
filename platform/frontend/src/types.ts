@@ -1,0 +1,100 @@
+export type RGBColor = 'red' | 'green' | 'blue';
+export type ViewMode = 'standup' | 'owner';
+
+export interface ProjectSummary {
+  id: string;
+  name: string;
+  code: string;
+  description: string;
+  synced_at: string | null;
+}
+
+export interface GateItem {
+  stage: string;
+  wave: string;
+  key: string;
+  summary: string;
+  target_date: string | null;
+  status: string;
+  rgb: RGBColor;
+  owner: string;
+}
+
+export interface IssueItem {
+  key: string;
+  summary: string;
+  status: string;
+  issuetype: string;
+  parent_key: string | null;
+  start_date: string | null;
+  due_date: string | null;
+  planner_start: string | null;
+  planner_due: string | null;
+  owner_name: string;
+  owner_email: string;
+  labels: string[];
+  wave: string;
+  is_gate: boolean;
+  comments_count: number;
+  rgb: RGBColor;
+}
+
+export interface OwnerStat {
+  name: string;
+  email: string;
+  aad_id: string;
+  role: string;
+  total: number;
+  done: number;
+  overdue: number;
+  wave1: number;
+  wave2: number;
+}
+
+export interface RedLink {
+  from: string;
+  to: string;
+  type: string;
+  pred_due: string;
+  succ_start: string;
+}
+
+export interface ProjectSnapshot {
+  project_id: string;
+  project_name: string;
+  project_code: string;
+  synced_at: string;
+  wave_targets: Record<string, string>;
+  metrics: {
+    total_issues: number;
+    planner_tasks_count: number;
+    total_links: number;
+    red_links_count: number;
+    rgb_counts: Record<RGBColor, number>;
+    status_counts: Record<string, number>;
+  };
+  red_links: RedLink[];
+  gates: GateItem[];
+  issues: IssueItem[];
+  planner_tasks: Array<{
+    id: string;
+    title: string;
+    start: string | null;
+    due: string | null;
+    percentComplete: number;
+    assignees: string[];
+  }>;
+  owners: OwnerStat[];
+}
+
+export interface SyncDiff {
+  project_id: string;
+  missing_not_done_for_planner: Array<{
+    key: string;
+    summary: string;
+    owner: string;
+    status: string;
+  }>;
+  planner_tasks_active: number;
+  red_links_count: number;
+}

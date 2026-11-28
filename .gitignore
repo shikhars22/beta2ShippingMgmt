@@ -15,3 +15,8 @@ Thumbs.db
 
 ~$*
 
+
+# Node / Frontend & Local Cache
+node_modules/
+dist/
+platform/cache/*.json

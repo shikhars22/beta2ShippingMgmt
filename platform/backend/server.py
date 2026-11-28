@@ -1,0 +1,589 @@
+"""FastAPI backend for the Aether Project Command & Sync Platform.
+Provides cached project snapshots (0 LLM tokens), Red/Green/Blue Gantt & dependency analysis,
+dry-run sync diffs, Jira <-> Teams Planner sync execution, and .docx / Markdown report generation.
+"""
+import io
+import json
+import os
+import re
+import subprocess
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+import httpx
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+REPO_ROOT = BASE_DIR.parent
+CONFIG_FILE = BASE_DIR / "config" / "projects_registry.json"
+CACHE_DIR = BASE_DIR / "cache"
+CACHE_DIR.mkdir(parents=True, exist_ok=True)
+
+PLANNER_MCP_DIR = Path(r"C:\Users\ShikharKumarGupta\.gemini\mcp\planner-mcp")
+MCP_CONFIG_FILE = Path(r"C:\Users\ShikharKumarGupta\.gemini\config\mcp_config.json")
+
+app = FastAPI(title="Aether Project Command & Sync Platform", version="1.0.0")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+class ProjectCreateRequest(BaseModel):
+    id: str
+    name: str
+    code: str
+    description: str = ""
+    jira_url: str = "https://aether-semiconductors.atlassian.net"
+    jira_username: str = "shikharkumar.gupta@aethersemiconductors.com"
+    jira_project_key: str
+    planner_plan_id: str = ""
+    m365_group_id: str = ""
+
+
+class ReportRequest(BaseModel):
+    audience: str = "owner"  # "owner" or "standup"
+    format: str = "markdown"  # "markdown" or "docx"
+
+
+def load_registry() -> dict[str, Any]:
+    return json.loads(CONFIG_FILE.read_text(encoding="utf-8"))
+
+
+def save_registry(data: dict[str, Any]) -> None:
+    CONFIG_FILE.write_text(json.dumps(data, indent=2), encoding="utf-8")
+
+
+def get_project_config(project_id: str) -> dict[str, Any]:
+    reg = load_registry()
+    for p in reg.get("projects", []):
+        if p["id"] == project_id:
+            return p
+    raise HTTPException(status_code=404, detail=f"Project '{project_id}' not found")
+
+
+def get_jira_token() -> str:
+    token = os.environ.get("JIRA_API_TOKEN", "")
+    if token:
+        return token
+    if MCP_CONFIG_FILE.exists():
+        try:
+            cfg = json.loads(MCP_CONFIG_FILE.read_text(encoding="utf-8"))
+            return cfg.get("mcpServers", {}).get("jira", {}).get("env", {}).get("JIRA_API_TOKEN", "")
+        except Exception:
+            pass
+    return ""
+
+
+def get_planner_token() -> str | None:
+    if str(PLANNER_MCP_DIR) not in sys.path:
+        sys.path.insert(0, str(PLANNER_MCP_DIR))
+    try:
+        from auth import check_status  # type: ignore[import-not-found]
+        st = check_status()
+        if st.get("authenticated"):
+            return st.get("token")
+    except Exception:
+        pass
+    return None
+
+
+def get_cache_path(project_id: str) -> Path:
+    return CACHE_DIR / f"{project_id}_snapshot.json"
+
+
+def classify_task_rgb(issue: dict[str, Any], has_red_link: bool, today_iso: str) -> str:
+    """Classify task into Red, Green, or Blue for executive & standup views."""
+    status = issue.get("status", "")
+    start = issue.get("start_date")
+    due = issue.get("due_date")
+
+    # Red: Dependency conflict, inverted dates, or overdue unfinished task
+    if has_red_link:
+        return "red"
+    if start and due and start > due:
+        return "red"
+    if due and status != "Done" and due < today_iso:
+        return "red"
+
+    # Blue: Completed or future-scheduled Wave 2 / post-current-window
+    if status == "Done":
+        return "blue"
+    if start and start > today_iso and "Wave2" in issue.get("labels", []):
+        return "blue"
+
+    # Green: Active / on-schedule
+    return "green"
+
+
+def build_snapshot_from_live(project: dict[str, Any]) -> dict[str, Any]:
+    jira_token = get_jira_token()
+    if not jira_token:
+        raise HTTPException(status_code=400, detail="JIRA_API_TOKEN not configured")
+
+    jira_url = project["jira_url"]
+    jira_auth = (project["jira_username"], jira_token)
+    cf = project["custom_fields"]
+    today_iso = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+
+    limits = httpx.Limits(max_keepalive_connections=0)
+    with httpx.Client(base_url=jira_url, auth=jira_auth, timeout=30.0, limits=limits) as jclient:
+        res = jclient.post(
+            "/rest/api/3/search/jql",
+            json={
+                "jql": f"project = {project['jira_project_key']} ORDER BY key ASC",
+                "maxResults": 200,
+                "fields": [
+                    "summary",
+                    "status",
+                    "duedate",
+                    cf["start_date"],
+                    cf["assigned_to"],
+                    cf["planner_start"],
+                    cf["planner_due"],
+                    "issuelinks",
+                    "parent",
+                    "issuetype",
+                    "labels",
+                    "assignee",
+                    "comment",
+                ],
+            },
+        )
+        if res.status_code != 200:
+            raise HTTPException(status_code=502, detail=f"Jira API error: {res.text[:300]}")
+        raw_issues = res.json().get("issues", [])
+
+    # Fetch Planner tasks if plan configured
+    planner_tasks: list[dict[str, Any]] = []
+    planner_token = get_planner_token()
+    if planner_token and project.get("planner_plan_id"):
+        p_headers = {"Authorization": f"Bearer {planner_token}"}
+        with httpx.Client(timeout=30.0, limits=limits) as pclient:
+            rp = pclient.get(
+                f"https://graph.microsoft.com/v1.0/planner/plans/{project['planner_plan_id']}/tasks",
+                headers=p_headers,
+            )
+            if rp.status_code == 200:
+                planner_tasks = [
+                    t for t in rp.json().get("value", [])
+                    if not (t.get("appliedCategories", {}).get("category13") and not t.get("appliedCategories", {}).get("category1"))
+                ]
+
+    # Build owner lookup
+    owners_by_email = {o["email"].lower(): o for o in project.get("owners", [])}
+    owners_by_aad = {o["aad_id"]: o for o in project.get("owners", [])}
+
+    # Parse issues
+    issues_map: dict[str, dict[str, Any]] = {}
+    for raw in raw_issues:
+        key = raw["key"]
+        f = raw["fields"]
+        assigned_to_val = f.get(cf["assigned_to"])
+        owner_email = ""
+        if isinstance(assigned_to_val, dict):
+            owner_email = assigned_to_val.get("value", "")
+        elif isinstance(assigned_to_val, str):
+            owner_email = assigned_to_val
+
+        owner_obj = owners_by_email.get(owner_email.lower())
+        owner_name = owner_obj["name"] if owner_obj else (owner_email or (f.get("assignee") or {}).get("displayName", "Unassigned"))
+
+        labels = f.get("labels", []) or []
+        wave = "Shared" if ("Wave1" in labels and "Wave2" in labels) else ("Wave 1" if "Wave1" in labels else ("Wave 2" if "Wave2" in labels else "General"))
+
+        comments_list = (f.get("comment") or {}).get("comments", [])
+        issues_map[key] = {
+            "key": key,
+            "summary": f.get("summary", ""),
+            "status": (f.get("status") or {}).get("name", "To Do"),
+            "issuetype": (f.get("issuetype") or {}).get("name", "Task"),
+            "parent_key": (f.get("parent") or {}).get("key"),
+            "start_date": f.get(cf["start_date"]),
+            "due_date": f.get("duedate"),
+            "planner_start": f.get(cf["planner_start"]),
+            "planner_due": f.get(cf["planner_due"]),
+            "owner_name": owner_name,
+            "owner_email": owner_email,
+            "labels": labels,
+            "wave": wave,
+            "is_gate": "Gate" in labels or "[GATE" in f.get("summary", "").upper() or "[SHIPPING GATE" in f.get("summary", "").upper(),
+            "comments_count": len(comments_list),
+            "issuelinks": f.get("issuelinks", []),
+        }
+
+    # Check dependency conflicts (Red links)
+    red_links: list[dict[str, Any]] = []
+    red_keys: set[str] = set()
+    total_links = 0
+    seen_links: set[tuple[str, str, str]] = set()
+
+    for key, iss in issues_map.items():
+        for link in iss.get("issuelinks", []):
+            ltype = (link.get("type") or {}).get("name", "")
+            out_iss = link.get("outwardIssue")
+            in_iss = link.get("inwardIssue")
+            if out_iss:
+                target_k = out_iss["key"]
+                sig = (key, target_k, ltype)
+                if sig not in seen_links and target_k in issues_map:
+                    seen_links.add(sig)
+                    total_links += 1
+                    pred_due = iss.get("due_date")
+                    succ_start = issues_map[target_k].get("start_date")
+                    if pred_due and succ_start and pred_due > succ_start:
+                        red_links.append({
+                            "from": key,
+                            "to": target_k,
+                            "type": ltype,
+                            "pred_due": pred_due,
+                            "succ_start": succ_start,
+                        })
+                        red_keys.add(key)
+                        red_keys.add(target_k)
+            elif in_iss:
+                src_k = in_iss["key"]
+                sig = (src_k, key, ltype)
+                if sig not in seen_links and src_k in issues_map:
+                    seen_links.add(sig)
+                    total_links += 1
+                    pred_due = issues_map[src_k].get("due_date")
+                    succ_start = iss.get("start_date")
+                    if pred_due and succ_start and pred_due > succ_start:
+                        red_links.append({
+                            "from": src_k,
+                            "to": key,
+                            "type": ltype,
+                            "pred_due": pred_due,
+                            "succ_start": succ_start,
+                        })
+                        red_keys.add(src_k)
+                        red_keys.add(key)
+
+    # Finalize RGB classification & clean raw issuelinks
+    issues_list: list[dict[str, Any]] = []
+    rgb_counts = {"red": 0, "green": 0, "blue": 0}
+    status_counts = {"Done": 0, "In Progress": 0, "To Do": 0}
+
+    for key, iss in issues_map.items():
+        iss.pop("issuelinks", None)
+        rgb = classify_task_rgb(iss, key in red_keys, today_iso)
+        iss["rgb"] = rgb
+        rgb_counts[rgb] += 1
+        st = iss["status"]
+        if st in status_counts:
+            status_counts[st] += 1
+        else:
+            status_counts[st] = status_counts.get(st, 0) + 1
+        issues_list.append(iss)
+
+    # Gates summary
+    gates_out = []
+    for g in project.get("gates", []):
+        g_iss = issues_map.get(g["key"], {})
+        gates_out.append({
+            "stage": g["stage"],
+            "wave": g["wave"],
+            "key": g["key"],
+            "summary": g_iss.get("summary", g["stage"]),
+            "target_date": g_iss.get("due_date"),
+            "status": g_iss.get("status", "To Do"),
+            "rgb": g_iss.get("rgb", "green"),
+            "owner": g_iss.get("owner_name", "Unassigned"),
+        })
+
+    # Ownership stats
+    owner_stats: dict[str, dict[str, Any]] = {}
+    for o in project.get("owners", []):
+        owner_stats[o["name"]] = {
+            "name": o["name"],
+            "email": o["email"],
+            "aad_id": o["aad_id"],
+            "role": o["role"],
+            "total": 0,
+            "done": 0,
+            "overdue": 0,
+            "wave1": 0,
+            "wave2": 0,
+        }
+    for iss in issues_list:
+        oname = iss["owner_name"]
+        if oname not in owner_stats:
+            owner_stats[oname] = {
+                "name": oname,
+                "email": iss.get("owner_email", ""),
+                "aad_id": "",
+                "role": "Team Member",
+                "total": 0,
+                "done": 0,
+                "overdue": 0,
+                "wave1": 0,
+                "wave2": 0,
+            }
+        st_row = owner_stats[oname]
+        st_row["total"] += 1
+        if iss["status"] == "Done":
+            st_row["done"] += 1
+        elif iss.get("due_date") and iss["due_date"] < today_iso:
+            st_row["overdue"] += 1
+        if iss["wave"] == "Wave 1":
+            st_row["wave1"] += 1
+        elif iss["wave"] == "Wave 2":
+            st_row["wave2"] += 1
+
+    snapshot = {
+        "project_id": project["id"],
+        "project_name": project["name"],
+        "project_code": project["code"],
+        "synced_at": datetime.now(timezone.utc).isoformat(),
+        "wave_targets": project.get("wave_targets", {}),
+        "metrics": {
+            "total_issues": len(issues_list),
+            "planner_tasks_count": len(planner_tasks),
+            "total_links": total_links,
+            "red_links_count": len(red_links),
+            "rgb_counts": rgb_counts,
+            "status_counts": status_counts,
+        },
+        "red_links": red_links,
+        "gates": gates_out,
+        "issues": issues_list,
+        "planner_tasks": [
+            {
+                "id": pt["id"],
+                "title": pt.get("title", ""),
+                "start": (pt.get("startDateTime") or "")[:10] or None,
+                "due": (pt.get("dueDateTime") or "")[:10] or None,
+                "percentComplete": pt.get("percentComplete", 0),
+                "assignees": [owners_by_aad.get(uid, {}).get("name", uid) for uid in (pt.get("assignments") or {}).keys()],
+            }
+            for pt in planner_tasks
+        ],
+        "owners": list(owner_stats.values()),
+    }
+    get_cache_path(project["id"]).write_text(json.dumps(snapshot, indent=2), encoding="utf-8")
+    return snapshot
+
+
+@app.get("/api/projects")
+def list_projects():
+    reg = load_registry()
+    out = []
+    for p in reg.get("projects", []):
+        cp = get_cache_path(p["id"])
+        synced_at = None
+        if cp.exists():
+            try:
+                synced_at = json.loads(cp.read_text(encoding="utf-8")).get("synced_at")
+            except Exception:
+                pass
+        out.append({
+            "id": p["id"],
+            "name": p["name"],
+            "code": p["code"],
+            "description": p.get("description", ""),
+            "synced_at": synced_at,
+        })
+    return {"active_project_id": reg.get("active_project_id"), "projects": out}
+
+
+@app.post("/api/projects")
+def add_project(req: ProjectCreateRequest):
+    reg = load_registry()
+    if any(p["id"] == req.id for p in reg["projects"]):
+        raise HTTPException(status_code=400, detail="Project ID already exists")
+    new_proj = {
+        "id": req.id,
+        "name": req.name,
+        "code": req.code,
+        "description": req.description,
+        "jira_url": req.jira_url,
+        "jira_username": req.jira_username,
+        "jira_project_key": req.jira_project_key,
+        "custom_fields": {
+            "start_date": "customfield_10015",
+            "assigned_to": "customfield_10077",
+            "planner_start": "customfield_10084",
+            "planner_due": "customfield_10083",
+        },
+        "planner_plan_id": req.planner_plan_id,
+        "m365_group_id": req.m365_group_id,
+        "wave_targets": {},
+        "categories": {},
+        "owners": reg["projects"][0].get("owners", []) if reg["projects"] else [],
+        "gates": [],
+    }
+    reg["projects"].append(new_proj)
+    save_registry(reg)
+    return {"status": "created", "project": new_proj}
+
+
+@app.get("/api/projects/{project_id}/snapshot")
+def get_snapshot(project_id: str):
+    project = get_project_config(project_id)
+    cp = get_cache_path(project_id)
+    if cp.exists():
+        return json.loads(cp.read_text(encoding="utf-8"))
+    return build_snapshot_from_live(project)
+
+
+@app.post("/api/projects/{project_id}/refresh")
+def refresh_snapshot(project_id: str):
+    project = get_project_config(project_id)
+    return build_snapshot_from_live(project)
+
+
+@app.get("/api/projects/{project_id}/sync-diff")
+def get_sync_diff(project_id: str):
+    cp = get_cache_path(project_id)
+    if not cp.exists():
+        snap = get_snapshot(project_id)
+    else:
+        snap = json.loads(cp.read_text(encoding="utf-8"))
+
+    planner_titles = {pt["title"].strip().lower() for pt in snap.get("planner_tasks", [])}
+    missing_not_done = []
+    for iss in snap.get("issues", []):
+        if iss["issuetype"] == "Epic" or iss["status"] == "Done":
+            continue
+        if not iss.get("planner_start") and not iss.get("planner_due"):
+            # Heuristic check if title not in planner
+            if iss["summary"].strip().lower() not in planner_titles:
+                missing_not_done.append({
+                    "key": iss["key"],
+                    "summary": iss["summary"],
+                    "owner": iss["owner_name"],
+                    "status": iss["status"],
+                })
+
+    return {
+        "project_id": project_id,
+        "missing_not_done_for_planner": missing_not_done,
+        "planner_tasks_active": len(snap.get("planner_tasks", [])),
+        "red_links_count": snap["metrics"]["red_links_count"],
+    }
+
+
+def _run_repo_script(script_name: str) -> dict[str, Any]:
+    script_path = REPO_ROOT / "scripts" / script_name
+    if not script_path.exists():
+        raise HTTPException(status_code=404, detail=f"Script {script_name} not found")
+    env = dict(os.environ)
+    env["JIRA_API_TOKEN"] = get_jira_token()
+    proc = subprocess.run(
+        ["uv", "run", "--with", "msal", "--with", "httpx", "python", str(script_path)],
+        cwd=str(REPO_ROOT),
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    return {
+        "returncode": proc.returncode,
+        "stdout": proc.stdout,
+        "stderr": proc.stderr,
+    }
+
+
+@app.post("/api/projects/{project_id}/sync/jira-to-planner")
+def sync_jira_to_planner(project_id: str):
+    project = get_project_config(project_id)
+    res_create = _run_repo_script("create_missing_planner_tasks.py")
+    res_owners = _run_repo_script("reassign_planner_tasks_to_owners.py")
+    snapshot = build_snapshot_from_live(project)
+    return {"status": "ok", "logs": [res_create["stdout"], res_owners["stdout"]], "snapshot": snapshot}
+
+
+@app.post("/api/projects/{project_id}/sync/planner-to-jira")
+def sync_planner_to_jira(project_id: str):
+    project = get_project_config(project_id)
+    res_dates = _run_repo_script("sync_planner_dates_to_jira.py")
+    res_comments = _run_repo_script("sync_planner_comments_and_links_to_jira.py")
+    snapshot = build_snapshot_from_live(project)
+    return {"status": "ok", "logs": [res_dates["stdout"], res_comments["stdout"]], "snapshot": snapshot}
+
+
+@app.post("/api/projects/{project_id}/report")
+def generate_report(project_id: str, req: ReportRequest):
+    snap = get_snapshot(project_id)
+    m = snap["metrics"]
+    rgb = m["rgb_counts"]
+    today_str = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+
+    lines = [
+        f"# {snap['project_name']} ({snap['project_code']}) — Project Health & Standup Report",
+        f"**Generated:** {today_str} | **Audience:** {'Executive / Owner Review' if req.audience == 'owner' else 'Standup Triage'}",
+        "",
+        "## 1. Executive Health Summary",
+        f"- **Total Issues:** {m['total_issues']} | **Active Teams Planner Tasks:** {m['planner_tasks_count']}",
+        f"- **Timeline & Link Health:** {rgb['red']} Red (Risk/Conflict) | {rgb['green']} Green (On Track) | {rgb['blue']} Blue (Done/Scheduled)",
+        f"- **Dependency Integrity:** {m['total_links']} Links Verified ({m['red_links_count']} Red Conflicts)",
+        "",
+        "## 2. Stage-Gate Progress",
+        "| Stage | Wave | Jira Key | Target Date | Status | Owner |",
+        "| :--- | :---: | :--- | :--- | :--- | :--- |",
+    ]
+    for g in snap.get("gates", []):
+        lines.append(f"| {g['stage']} | {g['wave']} | {g['key']} | {g['target_date'] or 'TBD'} | {g['status']} | {g['owner']} |")
+
+    red_issues = [i for i in snap["issues"] if i["rgb"] == "red"]
+    lines.extend(["", f"## 3. Red Risks & Overdue Blockers ({len(red_issues)})"])
+    if not red_issues:
+        lines.append("- Zero Red risks or overdue blockers detected.")
+    else:
+        for ri in red_issues[:20]:
+            lines.append(f"- **{ri['key']}**: {ri['summary']} *(Due: {ri.get('due_date') or 'None'} | Owner: {ri['owner_name']})*")
+
+    lines.extend(["", "## 4. Ownership & Accountability Matrix", "| Owner | Role | Total | Done | Overdue |", "| :--- | :--- | :---: | :---: | :---: |"])
+    for o in snap.get("owners", []):
+        lines.append(f"| {o['name']} | {o['role']} | {o['total']} | {o['done']} | {o['overdue']} |")
+
+    md_content = "\n".join(lines)
+    if req.format == "markdown":
+        return {"format": "markdown", "filename": f"{snap['project_code']}_Health_Report_{today_str}.md", "content": md_content}
+
+    # Build .docx using python-docx
+    import docx  # type: ignore[import-not-found]
+    doc = docx.Document()
+    doc.add_heading(f"{snap['project_name']} ({snap['project_code']}) — Health & Standup Report", level=0)
+    doc.add_paragraph(f"Generated: {today_str} | Audience: {'Executive / Owner Review' if req.audience == 'owner' else 'Standup Triage'}")
+    doc.add_heading("1. Executive Health Summary", level=1)
+    doc.add_paragraph(f"Total Issues: {m['total_issues']} | Active Teams Planner Tasks: {m['planner_tasks_count']}")
+    doc.add_paragraph(f"Health Pulse: {rgb['red']} Red | {rgb['green']} Green | {rgb['blue']} Blue | Dependency Conflicts: {m['red_links_count']}")
+
+    doc.add_heading("2. Stage-Gate Progress", level=1)
+    tbl = doc.add_table(rows=1, cols=5)
+    hdr = tbl.rows[0].cells
+    for idx, h in enumerate(["Stage", "Wave", "Key", "Target Date", "Status"]):
+        hdr[idx].text = h
+    for g in snap.get("gates", []):
+        row = tbl.add_row().cells
+        row[0].text = g["stage"]
+        row[1].text = g["wave"]
+        row[2].text = g["key"]
+        row[3].text = g["target_date"] or "TBD"
+        row[4].text = g["status"]
+
+    doc.add_heading(f"3. Red Risks & Overdue Items ({len(red_issues)})", level=1)
+    if not red_issues:
+        doc.add_paragraph("Zero Red risks or overdue blockers.")
+    else:
+        for ri in red_issues[:20]:
+            doc.add_paragraph(f"{ri['key']}: {ri['summary']} (Due: {ri.get('due_date') or 'None'} | Owner: {ri['owner_name']})", style="List Bullet")
+
+    buf = io.BytesIO()
+    doc.save(buf)
+    buf.seek(0)
+    return StreamingResponse(
+        buf,
+        media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        headers={"Content-Disposition": f'attachment; filename="{snap["project_code"]}_Health_Report_{today_str}.docx"'},
+    )
