@@ -12,8 +12,8 @@ from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, r"C:\Users\ShikharKumarGupta\.gemini\mcp\planner-mcp")
-import httpx
-from auth import check_status
+import httpx  # type: ignore[import-not-found]
+from auth import check_status  # type: ignore[import-not-found]
 
 # 1. Planner Auth
 p_status = check_status()
