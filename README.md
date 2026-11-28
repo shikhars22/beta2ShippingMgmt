@@ -58,11 +58,14 @@ Hardware and semiconductor manufacturing follows a pipelined continuous-flow mod
 * `MOM-by-AI/` — Minutes of Meeting (MOM) and executive AI summaries from standup meetings.
 * `Beta2_Shipping_Standup_Agenda_and_Project_Health_Report 27-11-2026.docx` — Live Word agenda and status report with standup decisions.
 * `scripts/` — Automated Jira Cloud synchronization, gate configuration, and conflict detection scripts:
-  * `scripts/deep_scan_all_77_issues.py` — Exhaustive scanner verifying all 77 issues and 126 dependency links across all relationship types.
+  * `scripts/sync_planner_dates_to_jira.py` — Synchronizes task start and due dates from Teams Planner into Jira custom fields (`customfield_10084` & `customfield_10083`).
+  * `scripts/deep_scan_all_77_issues.py` — Exhaustive scanner verifying all 77 issues and 125 dependency links across all relationship types.
   * `scripts/execute_two_wave_pipeline.py` — Pipeline automation orchestrating Wave 1 (90% baseline) and Wave 2 (10% custom changes).
+  * `scripts/update_wave_criteria.py` — Wave 1 and Wave 2 scope and lead-time criteria updater.
   * `scripts/execute_complete_gate_architecture.py` — Complete 6-gate architectural setup and Epic parent linking.
   * `scripts/verify_final_status.py` — Post-execution timeline verification.
 * `data/` — JSON metadata, gate mappings, and scan audit reports:
+  * `data/planner_jira_sync_audit.json` — Verification audit of the Teams Planner to Jira date synchronization (41 updated, 36 left blank).
   * `data/deep_scan_results.json` — Deep scan verification record confirming 0 red links across all 77 issues.
   * `data/red_links_analysis.json` — Root-cause chronological conflict report.
   * `data/all_6_gates.json` — Comprehensive gate key and target date metadata.

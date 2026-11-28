@@ -1,0 +1,631 @@
+{
+  "timestamp": "2026-11-28T08:18:56Z",
+  "plan_id": "Z63IUvYBBkOqxD-6kzWT7-EAFK0m",
+  "total_jira_issues": 77,
+  "total_planner_tasks": 48,
+  "updated_count": 41,
+  "blank_count": 36,
+  "records": [
+    {
+      "key": "B2S-2",
+      "summary": "Complete packaging of parts",
+      "status": "Left Blank (Not in Planner)",
+      "planner_start": null,
+      "planner_due": null
+    },
+    {
+      "key": "B2S-3",
+      "summary": "Complete cleaning of parts",
+      "status": "Left Blank (Not in Planner)",
+      "planner_start": null,
+      "planner_due": null
+    },
+    {
+      "key": "B2S-4",
+      "summary": "Ensure engineering readiness",
+      "status": "Left Blank (Not in Planner)",
+      "planner_start": null,
+      "planner_due": null
+    },
+    {
+      "key": "B2S-5",
+      "summary": "Realize the product (Buy or Make)",
+      "status": "Left Blank (Not in Planner)",
+      "planner_start": null,
+      "planner_due": null
+    },
+    {
+      "key": "B2S-6",
+      "summary": "Follow up on Paradise Enterprise payment & negotiate order quantity",
+      "status": "Updated",
+      "planner_title": "Follow up on Paradise Enterprise payment & negotiate order quantity",
+      "planner_start": "2026-11-24",
+      "planner_due": "2026-11-26",
+      "match_type": "Exact"
+    },
+    {
+      "key": "B2S-7",
+      "summary": "Review Devatade Tarun's cleaning spec & vacuum packing proposal",
+      "status": "Updated",
+      "planner_title": "Review Devatade Tarun's cleaning spec & vacuum packing proposal",
+      "planner_start": "2026-11-24",
+      "planner_due": "2026-11-25",
+      "match_type": "Exact"
+    },
+    {
+      "key": "B2S-8",
+      "summary": "Determine inventory space, storage racks, and packaging location",
+      "status": "Updated",
+      "planner_title": "Determine inventory space, storage racks, and packaging location",
+      "planner_start": "2026-11-23",
+      "planner_due": "2026-11-27",
+      "match_type": "Exact"
+    },
+    {
+      "key": "B2S-9",
+      "summary": "Initiate supplier quotes and talks for unchanged parts",
+      "status": "Updated",
+      "planner_title": "Initiate supplier quotes and talks for unchanged & affected parts",
+      "planner_start": "2026-11-25",
+      "planner_due": "2026-11-27",
+      "match_type": "Fuzzy"
+    },
+    {
+      "key": "B2S-10",
+      "summary": "Prepare full consolidated procurement list",
+      "status": "Updated",
+      "planner_title": "Prepare full consolidated procurement list",
+      "planner_start": "2026-11-25",
+      "planner_due": "2026-11-26",
+      "match_type": "Exact"
+    },
+    {
+      "key": "B2S-11",
+      "summary": "Evaluate rework of Beta 1 parts vs new procurement with Shashikant",
+      "status": "Updated",
+      "planner_title": "Evaluate rework of Beta 1 parts vs new procurement with Shashikant",
+      "planner_start": "2026-11-24",
+      "planner_due": "2026-11-25",
+      "match_type": "Exact"
+    },
+    {
+      "key": "B2S-12",
+      "summary": "Align internally on helium line assembly change for Beta 2",
+      "status": "Updated",
+      "planner_title": "Align internally on helium line assembly change for Beta 2",
+      "planner_start": "2026-11-24",
+      "planner_due": "2026-12-09",
+      "match_type": "Exact"
+    },
+    {
+      "key": "B2S-13",
+      "summary": "Update CAD for rest of the Beta 2 changes",
+      "status": "Updated",
+      "planner_title": "Update design documents for the 7 Beta 2 changes",
+      "planner_start": "2026-11-23",
+      "planner_due": "2026-12-04",
+      "match_type": "Fuzzy"
+    },
+    {
+      "key": "B2S-14",
+      "summary": "Finalize cleaning specification following review & sign-off",
+      "status": "Updated",
+      "planner_title": "Finalize cleaning specification following review & sign-off",
+      "planner_start": "2026-11-25",
+      "planner_due": "2026-11-27",
+      "match_type": "Exact"
+    },
+    {
+      "key": "B2S-15",
+      "summary": "Share cleaning materials & quantity required with Vimalan",
+      "status": "Updated",
+      "planner_title": "Share cleaning materials & quantity required with Vimalan Francis",
+      "planner_start": "2026-11-24",
+      "planner_due": "2026-11-25",
+      "match_type": "Fuzzy"
+    },
+    {
+      "key": "B2S-16",
+      "summary": "Share first draft of cleaning spec & part classification with Rajneesh Kumar",
+      "status": "Updated",
+      "planner_title": "Share first draft of cleaning spec & part classification with Rajneesh Kumar",
+      "planner_start": "2026-11-24",
+      "planner_due": "2026-11-24",
+      "match_type": "Exact"
+    },
+    {
+      "key": "B2S-17",
+      "summary": "Cross-verify packed Wave 1 plasma system items against packing list",
+      "status": "Updated",
+      "planner_title": "Cross-verify packed plasma system items",
+      "planner_start": "2026-11-24",
+      "planner_due": "2026-11-27",
+      "match_type": "Fuzzy"
+    },
+    {
+      "key": "B2S-18",
+      "summary": "Identify resource for physical packaging",
+      "status": "Updated",
+      "planner_title": "Identify resource for packaging, labeling, boxing, and strapping",
+      "planner_start": "2026-11-23",
+      "planner_due": "2026-11-27",
+      "match_type": "Fuzzy"
+    },
+    {
+      "key": "B2S-19",
+      "summary": "Finalize full per-assembly packaging PPT",
+      "status": "Updated",
+      "planner_title": "Finalize full per-assembly packaging PPT",
+      "planner_start": "2026-11-23",
+      "planner_due": "2026-11-26",
+      "match_type": "Exact"
+    },
+    {
+      "key": "B2S-20",
+      "summary": "Share packaging purchase & equipment needs with Vimalan",
+      "status": "Updated",
+      "planner_title": "Share packaging purchase & equipment needs with Vimalan Francis",
+      "planner_start": "2026-11-24",
+      "planner_due": "2026-11-25",
+      "match_type": "Fuzzy"
+    },
+    {
+      "key": "B2S-21",
+      "summary": "Gather packaging dimensions for all the packages",
+      "status": "Updated",
+      "planner_title": "Gather packaging dimensions for heater, filter, temp controller, ESC power supply & tools",
+      "planner_start": "2026-11-24",
+      "planner_due": "2026-11-25",
+      "match_type": "Fuzzy"
+    },
+    {
+      "key": "B2S-23",
+      "summary": "Document the packing process for each category of parts",
+      "status": "Updated",
+      "planner_title": "Document the packing process for each category of parts",
+      "planner_start": "2026-11-20",
+      "planner_due": "2026-11-27",
+      "match_type": "Exact"
+    },
+    {
+      "key": "B2S-24",
+      "summary": "Decide packing configuration",
+      "status": "Left Blank (Not in Planner)",
+      "planner_start": null,
+      "planner_due": null
+    },
+    {
+      "key": "B2S-25",
+      "summary": "Define part numbering displayed on shipping boxes",
+      "status": "Updated",
+      "planner_title": "Figure out the part numbering to be displayed on those boxes.",
+      "planner_start": "2026-11-20",
+      "planner_due": "2026-11-27",
+      "match_type": "Fuzzy"
+    },
+    {
+      "key": "B2S-26",
+      "summary": "Design labeling for outer shipping boxes",
+      "status": "Updated",
+      "planner_title": "Figure out the labeling for those outer boxes.",
+      "planner_start": "2026-11-20",
+      "planner_due": "2026-11-27",
+      "match_type": "Fuzzy"
+    },
+    {
+      "key": "B2S-27",
+      "summary": "Specify outer boxes dimensions, material, and construction",
+      "status": "Updated",
+      "planner_title": "Figure out the outer boxes' dimensions, material, etc.",
+      "planner_start": "2026-11-20",
+      "planner_due": "2026-11-27",
+      "match_type": "Fuzzy"
+    },
+    {
+      "key": "B2S-28",
+      "summary": "Develop custom foam packaging for all parts to be shipped",
+      "status": "Updated",
+      "planner_title": "Figure out and develop custom foam packaging for all parts that are going to be shipped.",
+      "planner_start": "2026-11-20",
+      "planner_due": "2026-11-27",
+      "match_type": "Fuzzy"
+    },
+    {
+      "key": "B2S-29",
+      "summary": "Determine each part dimensions to be shipped in a box",
+      "status": "Updated",
+      "planner_title": "Figure out dimensions for each of the parts that are going to be shipped in a box.",
+      "planner_start": "2026-11-20",
+      "planner_due": "2026-11-27",
+      "match_type": "Fuzzy"
+    },
+    {
+      "key": "B2S-30",
+      "summary": "Segregate parts based on how to ship",
+      "status": "Updated",
+      "planner_title": "Segregate parts based on how to ship",
+      "planner_start": "2026-11-20",
+      "planner_due": "2026-11-27",
+      "match_type": "Exact"
+    },
+    {
+      "key": "B2S-31",
+      "summary": "Determine packaging of material bags",
+      "status": "Updated",
+      "planner_title": "Figure out Packaging of material bags",
+      "planner_start": "2026-11-20",
+      "planner_due": "2026-11-27",
+      "match_type": "Fuzzy"
+    },
+    {
+      "key": "B2S-32",
+      "summary": "Develop spec sheet of cleaning for each category",
+      "status": "Updated",
+      "planner_title": "Develop a spec sheet of cleaning for each category",
+      "planner_start": "2026-11-20",
+      "planner_due": "2026-11-27",
+      "match_type": "Fuzzy"
+    },
+    {
+      "key": "B2S-33",
+      "summary": "Categorize parts based on the type of cleaning required",
+      "status": "Updated",
+      "planner_title": "Categorization of parts based on the type of cleaning required",
+      "planner_start": "2026-11-20",
+      "planner_due": "2026-11-27",
+      "match_type": "Fuzzy"
+    },
+    {
+      "key": "B2S-34",
+      "summary": "Establish inventory management system for incoming parts",
+      "status": "Left Blank (Not in Planner)",
+      "planner_start": null,
+      "planner_due": null
+    },
+    {
+      "key": "B2S-35",
+      "summary": "Figure out outsourcing parts and which can be made in-house",
+      "status": "Updated",
+      "planner_title": "Need to figure out outsourcing parts and which can be made in-house",
+      "planner_start": "2026-11-20",
+      "planner_due": "2026-11-27",
+      "match_type": "Fuzzy"
+    },
+    {
+      "key": "B2S-36",
+      "summary": "Order raw material for packaging",
+      "status": "Updated",
+      "planner_title": "Order raw material for packaging",
+      "planner_start": "2026-11-20",
+      "planner_due": "2026-11-27",
+      "match_type": "Exact"
+    },
+    {
+      "key": "B2S-37",
+      "summary": "Order available parts",
+      "status": "Updated",
+      "planner_title": "Order parts that are available.",
+      "planner_start": "2026-11-20",
+      "planner_due": "2026-11-27",
+      "match_type": "Fuzzy"
+    },
+    {
+      "key": "B2S-38",
+      "summary": "Check for suppliers if rework is required",
+      "status": "Left Blank (Not in Planner)",
+      "planner_start": null,
+      "planner_due": null
+    },
+    {
+      "key": "B2S-39",
+      "summary": "Identify common and usable parts between Beta 1 and Beta 2",
+      "status": "Left Blank (Not in Planner)",
+      "planner_start": null,
+      "planner_due": null
+    },
+    {
+      "key": "B2S-40",
+      "summary": "Review Wave 2 customer engineering changes with Rajneesh",
+      "status": "Updated",
+      "planner_title": "Review engg. changes with Rajneesh",
+      "planner_start": "2026-11-20",
+      "planner_due": "2026-12-11",
+      "match_type": "Fuzzy"
+    },
+    {
+      "key": "B2S-41",
+      "summary": "Implement engineering changes in drawings for Wave 2 custom parts",
+      "status": "Updated",
+      "planner_title": "Implement the changes in the drawings.",
+      "planner_start": "2026-11-20",
+      "planner_due": "2026-12-18",
+      "match_type": "Fuzzy"
+    },
+    {
+      "key": "B2S-42",
+      "summary": "List all changes to be done in Beta 1 for Beta 2",
+      "status": "Updated",
+      "planner_title": "List down all the changes to be done in beta 1 for beta 2",
+      "planner_start": "2026-11-20",
+      "planner_due": "2026-11-27",
+      "match_type": "Fuzzy"
+    },
+    {
+      "key": "B2S-43",
+      "summary": "Add and fill changed/unchanged column in full BOM",
+      "status": "Updated",
+      "planner_title": "Add and fill changed/unchanged column in full BOM",
+      "planner_start": "2026-11-24",
+      "planner_due": "2026-11-25",
+      "match_type": "Exact"
+    },
+    {
+      "key": "B2S-44",
+      "summary": "Share assembly instructions for showerhead, ESC, and COWL with Kunwar",
+      "status": "Updated",
+      "planner_title": "Share assembly instructions for showerhead, ESC, and COWL with Kunwar",
+      "planner_start": "2026-11-23",
+      "planner_due": "2026-11-25",
+      "match_type": "Exact"
+    },
+    {
+      "key": "B2S-46",
+      "summary": "Construct cleanrooms in the office",
+      "status": "Left Blank (Not in Planner)",
+      "planner_start": null,
+      "planner_due": null
+    },
+    {
+      "key": "B2S-47",
+      "summary": "Obtain MEP layouts from QuarkCity for conference and lab rooms",
+      "status": "Updated",
+      "planner_title": "Obtain MEP layouts from QuarkCity for conference and lab rooms",
+      "planner_start": "2026-11-25",
+      "planner_due": "2026-11-28",
+      "match_type": "Exact"
+    },
+    {
+      "key": "B2S-48",
+      "summary": "Define internal technical requirements for cleanroom",
+      "status": "Updated",
+      "planner_title": "Define internal technical requirements for electrical, mechanical, RF, and gas lines",
+      "planner_start": "2026-11-25",
+      "planner_due": "2026-11-30",
+      "match_type": "Fuzzy"
+    },
+    {
+      "key": "B2S-49",
+      "summary": "Shortlist cleanroom vendors and share preliminary room drawings",
+      "status": "Updated",
+      "planner_title": "Shortlist cleanroom vendors and share preliminary room drawings",
+      "planner_start": "2026-11-27",
+      "planner_due": "2026-12-03",
+      "match_type": "Exact"
+    },
+    {
+      "key": "B2S-50",
+      "summary": "Finalize & document clean room process from vendors",
+      "status": "Left Blank (Not in Planner)",
+      "planner_start": null,
+      "planner_due": null
+    },
+    {
+      "key": "B2S-51",
+      "summary": "Prepare technical compliance dossier answering QuarkCity building queries",
+      "status": "Updated",
+      "planner_title": "Prepare technical compliance dossier answering QuarkCity building queries",
+      "planner_start": "2026-12-04",
+      "planner_due": "2026-12-11",
+      "match_type": "Exact"
+    },
+    {
+      "key": "B2S-52",
+      "summary": "Submit dossier to QuarkCity and secure building modification approval",
+      "status": "Updated",
+      "planner_title": "Submit dossier to QuarkCity and secure building modification approval",
+      "planner_start": "2026-12-09",
+      "planner_due": "2026-12-16",
+      "match_type": "Exact"
+    },
+    {
+      "key": "B2S-53",
+      "summary": "Evaluate vendor commercial proposals and finalize cleanroom contractor",
+      "status": "Updated",
+      "planner_title": "Evaluate vendor commercial proposals and finalize cleanroom contractor",
+      "planner_start": "2026-12-12",
+      "planner_due": "2026-12-18",
+      "match_type": "Exact"
+    },
+    {
+      "key": "B2S-54",
+      "summary": "Complete physical site preparation and cleanroom construction in office",
+      "status": "Updated",
+      "planner_title": "Commence physical site preparation and cleanroom construction in office",
+      "planner_start": "2026-12-16",
+      "planner_due": "2026-12-23",
+      "match_type": "Fuzzy"
+    },
+    {
+      "key": "B2S-56",
+      "summary": "Ensure quality of MFG & bought parts",
+      "status": "Left Blank (Not in Planner)",
+      "planner_start": null,
+      "planner_due": null
+    },
+    {
+      "key": "B2S-57",
+      "summary": "Clean and bag Wave 1 parts (No Changes, Lead Time <= 1.5 Mo)",
+      "status": "Left Blank (Not in Planner)",
+      "planner_start": null,
+      "planner_due": null
+    },
+    {
+      "key": "B2S-58",
+      "summary": "Package Wave 1 assemblies into modules and shipping boxes",
+      "status": "Left Blank (Not in Planner)",
+      "planner_start": null,
+      "planner_due": null
+    },
+    {
+      "key": "B2S-59",
+      "summary": "Figure out the number of processes to be documented as well. ",
+      "status": "Left Blank (Not in Planner)",
+      "planner_start": null,
+      "planner_due": null
+    },
+    {
+      "key": "B2S-60",
+      "summary": "Procure Wave 1 parts (No Changes, Lead Time <= 1.5 Mo)",
+      "status": "Left Blank (Not in Planner)",
+      "planner_start": null,
+      "planner_due": null
+    },
+    {
+      "key": "B2S-61",
+      "summary": "Ship the finalized boxes and packages",
+      "status": "Left Blank (Not in Planner)",
+      "planner_start": null,
+      "planner_due": null
+    },
+    {
+      "key": "B2S-62",
+      "summary": "Rectify hardware issues (Laptop) for Abhijit",
+      "status": "Left Blank (Not in Planner)",
+      "planner_start": null,
+      "planner_due": null
+    },
+    {
+      "key": "B2S-63",
+      "summary": "Rectify SolidWorks issue for Suhas",
+      "status": "Left Blank (Not in Planner)",
+      "planner_start": null,
+      "planner_due": null
+    },
+    {
+      "key": "B2S-64",
+      "summary": "Develop the process for shipping",
+      "status": "Left Blank (Not in Planner)",
+      "planner_start": null,
+      "planner_due": null
+    },
+    {
+      "key": "B2S-65",
+      "summary": "Ship finalized Wave 2 custom packages and complete project dispatch",
+      "status": "Left Blank (Not in Planner)",
+      "planner_start": null,
+      "planner_due": null
+    },
+    {
+      "key": "B2S-66",
+      "summary": "Update CAD regarding the helium line assembly change",
+      "status": "Left Blank (Not in Planner)",
+      "planner_start": null,
+      "planner_due": null
+    },
+    {
+      "key": "B2S-67",
+      "summary": "Initiate supplier quotes and talks for affected parts",
+      "status": "Left Blank (Not in Planner)",
+      "planner_start": null,
+      "planner_due": null
+    },
+    {
+      "key": "B2S-69",
+      "summary": "[GATE 1] Freeze Design, Specs, and BOMs",
+      "status": "Left Blank (Not in Planner)",
+      "planner_start": null,
+      "planner_due": null
+    },
+    {
+      "key": "B2S-70",
+      "summary": "[GATE 2] Freeze Procurement Purchase Orders",
+      "status": "Left Blank (Not in Planner)",
+      "planner_start": null,
+      "planner_due": null
+    },
+    {
+      "key": "B2S-71",
+      "summary": "[GATE 3] Certify Cleanroom Facility and ISO Compliance",
+      "status": "Left Blank (Not in Planner)",
+      "planner_start": null,
+      "planner_due": null
+    },
+    {
+      "key": "B2S-72",
+      "summary": "[GATE 4] Stage, Inspect, and Kit 100% Beta 2 Parts",
+      "status": "Left Blank (Not in Planner)",
+      "planner_start": null,
+      "planner_due": null
+    },
+    {
+      "key": "B2S-73",
+      "summary": "[GATE 5A] Sign Off on Wave 1 Part Cleanliness and Double Bagging",
+      "status": "Left Blank (Not in Planner)",
+      "planner_start": null,
+      "planner_due": null
+    },
+    {
+      "key": "B2S-74",
+      "summary": "[GATE 6A] Sign Off on Wave 1 Pre-Shipment Inspection (PSI)",
+      "status": "Left Blank (Not in Planner)",
+      "planner_start": null,
+      "planner_due": null
+    },
+    {
+      "key": "B2S-75",
+      "summary": "[SHIPPING GATE 1] Release Dispatch Wave 1 (Fast-Turn Baseline Sub-Assemblies)",
+      "status": "Left Blank (Not in Planner)",
+      "planner_start": null,
+      "planner_due": null
+    },
+    {
+      "key": "B2S-76",
+      "summary": "Ship finalized Wave 1 packages and modules",
+      "status": "Left Blank (Not in Planner)",
+      "planner_start": null,
+      "planner_due": null
+    },
+    {
+      "key": "B2S-77",
+      "summary": "Procure Wave 2 parts (Customer Changes & Long-Lead > 1.5 Mo)",
+      "status": "Left Blank (Not in Planner)",
+      "planner_start": null,
+      "planner_due": null
+    },
+    {
+      "key": "B2S-78",
+      "summary": "Clean and bag Wave 2 parts (Customer-Modified & Long-Lead Parts)",
+      "status": "Left Blank (Not in Planner)",
+      "planner_start": null,
+      "planner_due": null
+    },
+    {
+      "key": "B2S-79",
+      "summary": "[GATE 5B] Sign Off on Wave 2 Part Cleanliness and Final Integration",
+      "status": "Left Blank (Not in Planner)",
+      "planner_start": null,
+      "planner_due": null
+    },
+    {
+      "key": "B2S-80",
+      "summary": "Package Wave 2 custom assemblies and complete final crating",
+      "status": "Left Blank (Not in Planner)",
+      "planner_start": null,
+      "planner_due": null
+    },
+    {
+      "key": "B2S-81",
+      "summary": "[GATE 6B] Sign Off on Final Pre-Shipment Inspection (PSI) and Closeout",
+      "status": "Left Blank (Not in Planner)",
+      "planner_start": null,
+      "planner_due": null
+    },
+    {
+      "key": "B2S-82",
+      "summary": "[SHIPPING GATE 2] Release Final Dispatch Wave 2 and Project Closeout",
+      "status": "Left Blank (Not in Planner)",
+      "planner_start": null,
+      "planner_due": null
+    }
+  ]
+}
