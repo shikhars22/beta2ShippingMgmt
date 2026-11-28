@@ -1,0 +1,115 @@
+{
+  "skill_name": "sync-jira-to-planner",
+  "version": "1.0.0",
+  "description": "Evaluation suite for post-standup Jira Cloud (B2S) to Microsoft Teams Planner synchronization rules.",
+  "cases": [
+    {
+      "id": "eval-01-planner-dates-to-jira",
+      "category": "date_sync",
+      "description": "Copy Planner start/due dates into Jira customfields; leave blank when absent from Planner.",
+      "input": {
+        "jira_issues": [
+          {"key": "B2S-6", "in_planner": true, "planner_start": "2026-11-24T00:00:00Z", "planner_due": "2026-11-30T00:00:00Z"},
+          {"key": "B2S-24", "in_planner": false, "planner_start": null, "planner_due": null}
+        ]
+      },
+      "expected": {
+        "B2S-6": {"customfield_10084": "2026-11-24", "customfield_10083": "2026-11-30"},
+        "B2S-24": {"customfield_10084": null, "customfield_10083": null}
+      }
+    },
+    {
+      "id": "eval-02-missing-and-not-done-filter",
+      "category": "filtering",
+      "description": "Identify Jira issues not in Planner, then filter to Not Done non-Epic actionable tasks.",
+      "input": {
+        "planner_mapped_keys": ["B2S-6", "B2S-7"],
+        "jira_issues": [
+          {"key": "B2S-6", "status": "In Progress", "issuetype": "Task"},
+          {"key": "B2S-24", "status": "Done", "issuetype": "Task"},
+          {"key": "B2S-2", "status": "In Progress", "issuetype": "Epic"},
+          {"key": "B2S-60", "status": "To Do", "issuetype": "Task"}
+        ]
+      },
+      "expected": {
+        "missing_all": ["B2S-24", "B2S-2", "B2S-60"],
+        "missing_not_done_actionable": ["B2S-60"]
+      }
+    },
+    {
+      "id": "eval-03-owner-mapping-from-assignedto",
+      "category": "assignment",
+      "description": "Resolve Planner Azure AD Object ID from Jira customfield_10077 (AssignedTo), not Jira system assignee.",
+      "input": {
+        "jira_issue": {
+          "key": "B2S-60",
+          "assignee": "Shikhar Kumar Gupta",
+          "customfield_10077": "vimalan.francis@aethersemiconductors.com"
+        }
+      },
+      "expected": {
+        "planner_assignee_name": "Vimalan Francis",
+        "planner_aad_id": "6b927674-b40a-427d-b234-7ee0d401efce"
+      }
+    },
+    {
+      "id": "eval-04-tags-and-wave-suffixes",
+      "category": "tagging_and_naming",
+      "description": "Ensure B2 tag (category1), domain tag, Wave/Gate tags, and - W1 / - W2 / - W1 & W2 suffixes are applied.",
+      "input": {
+        "tasks": [
+          {"key": "B2S-69", "summary": "[GATE 1] Freeze Baseline Design, Specs, and BOMs", "wave": "Wave1", "is_gate": true, "domain": "Engineering readiness"},
+          {"key": "B2S-77", "summary": "Procure Wave 2 parts (Customer Changes & Long-Lead > 1.5 Mo)", "wave": "Wave2", "is_gate": true, "domain": "Product realization"},
+          {"key": "B2S-71", "summary": "[GATE 3] Certify Cleanroom Facility & ISO Compliance", "wave": "Both", "is_gate": true, "domain": null}
+        ]
+      },
+      "expected": {
+        "B2S-69": {"categories": ["category1", "category3", "category6", "category9"], "suffix": " - W1"},
+        "B2S-77": {"categories": ["category1", "category4", "category6", "category18"], "suffix": " - W2"},
+        "B2S-71": {"categories": ["category1", "category3", "category4", "category6"], "suffix": " - W1 & W2"}
+      }
+    },
+    {
+      "id": "eval-05-redundancy-detection",
+      "category": "redundancy",
+      "description": "Detect semantic duplicates and Jira Epic containers in Planner.",
+      "input": {
+        "planner_tasks": [
+          {"id": "orig-1", "title": "If rework is required, check for suppliers.", "is_epic": false},
+          {"id": "dup-1", "title": "Check for suppliers if rework is required", "is_epic": false},
+          {"id": "epic-1", "title": "Complete packaging of parts", "is_epic": true}
+        ]
+      },
+      "expected": {
+        "redundant_ids": ["dup-1", "epic-1"],
+        "keep_ids": ["orig-1"]
+      }
+    },
+    {
+      "id": "eval-06-comment-and-link-deduplication",
+      "category": "comment_sync",
+      "description": "Sync new Planner comments and file links to Jira, skipping already-transferred comments and B1-only tasks.",
+      "input": {
+        "existing_jira_comments": [
+          "💬 **Comment from Teams Planner**\n**Author:** Shikhar Kumar Gupta (2026-11-25 08:48 UTC)\n\nwhat is the status on this? Please share the completed work with Rajneesh ASAP",
+          "📎 **Deliverable / Document Link from Teams Planner**\n\n**Document:** [Flow chart](https://aethersemiconductors01.sharepoint.com/sites/ProjectManagement/Shared%20Documents/Flow.pdf)"
+        ],
+        "planner_messages": [
+          {"id": "m1", "text": "what is the status on this? Please share the completed work with Rajneesh ASAP", "is_b1_only": false},
+          {"id": "m2", "text": "Need to close this ASAP. Please advise.", "is_b1_only": false},
+          {"id": "m3", "text": "can I mark this done?", "is_b1_only": true}
+        ],
+        "planner_refs": [
+          {"alias": "Flow chart", "url": "https://aethersemiconductors01.sharepoint.com/sites/ProjectManagement/Shared%20Documents/Flow.pdf"},
+          {"alias": "New Spec", "url": "https://aethersemiconductors01.sharepoint.com/sites/ProjectManagement/Shared%20Documents/NewSpec.docx"}
+        ]
+      },
+      "expected": {
+        "messages_to_sync": ["m2"],
+        "messages_skipped": ["m1", "m3"],
+        "refs_to_sync": ["New Spec"],
+        "refs_skipped": ["Flow chart"]
+      }
+    }
+  ]
+}
