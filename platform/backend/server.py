@@ -135,12 +135,13 @@ def build_snapshot_from_live(project: dict[str, Any]) -> dict[str, Any]:
     today_iso = datetime.now(timezone.utc).strftime("%Y-%m-%d")
 
     limits = httpx.Limits(max_keepalive_connections=0)
+    raw_issues: list[dict[str, Any]] = []
     with httpx.Client(base_url=jira_url, auth=jira_auth, timeout=30.0, limits=limits) as jclient:
-        res = jclient.post(
-            "/rest/api/3/search/jql",
-            json={
+        next_token = None
+        while True:
+            payload: dict[str, Any] = {
                 "jql": f"project = {project['jira_project_key']} ORDER BY key ASC",
-                "maxResults": 200,
+                "maxResults": 100,
                 "fields": [
                     "summary",
                     "status",
@@ -156,11 +157,17 @@ def build_snapshot_from_live(project: dict[str, Any]) -> dict[str, Any]:
                     "assignee",
                     "comment",
                 ],
-            },
-        )
-        if res.status_code != 200:
-            raise HTTPException(status_code=502, detail=f"Jira API error: {res.text[:300]}")
-        raw_issues = res.json().get("issues", [])
+            }
+            if next_token:
+                payload["nextPageToken"] = next_token
+            res = jclient.post("/rest/api/3/search/jql", json=payload)
+            if res.status_code != 200:
+                raise HTTPException(status_code=502, detail=f"Jira API error: {res.text[:300]}")
+            data = res.json()
+            raw_issues.extend(data.get("issues", []))
+            next_token = data.get("nextPageToken")
+            if not next_token:
+                break
 
     # Fetch Planner tasks if plan configured
     planner_tasks: list[dict[str, Any]] = []
@@ -283,20 +290,23 @@ def build_snapshot_from_live(project: dict[str, Any]) -> dict[str, Any]:
     issues_list: list[dict[str, Any]] = []
     rgb_counts = {"red": 0, "green": 0, "blue": 0}
     status_counts = {"Done": 0, "In Progress": 0, "To Do": 0}
+    core_issue_count = 0
 
     for key, iss in issues_map.items():
         iss.pop("issuelinks", None)
         rgb = classify_task_rgb(iss, key in red_keys, today_iso)
         iss["rgb"] = rgb
-        rgb_counts[rgb] += 1
-        st = iss["status"]
-        if st in status_counts:
-            status_counts[st] += 1
-        else:
-            status_counts[st] = status_counts.get(st, 0) + 1
+        if iss["issuetype"] != "Sub-task":
+            core_issue_count += 1
+            rgb_counts[rgb] += 1
+            st = iss["status"]
+            if st in status_counts:
+                status_counts[st] += 1
+            else:
+                status_counts[st] = status_counts.get(st, 0) + 1
         issues_list.append(iss)
 
-    # Gates summary with individual feeder progress rollup
+    # Gates summary with individual feeder + checklist progress rollup
     gates_out = []
     for g in project.get("gates", []):
         gkey = g["key"]
@@ -304,16 +314,18 @@ def build_snapshot_from_live(project: dict[str, Any]) -> dict[str, Any]:
         g_parent = g_iss.get("parent_key")
         g_wave = g["wave"]
 
-        # Direct predecessors from Jira links
-        feeders = {pk for pk in inward_preds.get(gkey, set()) if not issues_map[pk].get("is_gate") and issues_map[pk].get("issuetype") != "Epic"}
-        # Also include same-Epic, same-Wave execution tasks so gates without explicit links still show real progress
+        feeders = {pk for pk in inward_preds.get(gkey, set()) if not issues_map[pk].get("is_gate") and issues_map[pk].get("issuetype") not in ("Epic", "Sub-task")}
         if g_parent:
             for k_cand, cand in issues_map.items():
-                if k_cand == gkey or cand.get("is_gate") or cand.get("issuetype") == "Epic":
+                if k_cand == gkey or cand.get("is_gate") or cand.get("issuetype") in ("Epic", "Sub-task"):
                     continue
                 if cand.get("parent_key") == g_parent:
                     if g_wave == "Shared" or cand.get("wave") in (g_wave, "General", "Shared"):
                         feeders.add(k_cand)
+
+        subtasks_for_gate = [c for c in issues_map.values() if c.get("issuetype") == "Sub-task" and c.get("parent_key") == gkey]
+        chk_total = len(subtasks_for_gate)
+        chk_done = sum(1 for c in subtasks_for_gate if c["status"] == "Done")
 
         total_f = len(feeders)
         done_f = sum(1 for fk in feeders if issues_map[fk]["status"] == "Done")
@@ -333,6 +345,8 @@ def build_snapshot_from_live(project: dict[str, Any]) -> dict[str, Any]:
             "total_feeders": total_f,
             "done_feeders": done_f,
             "in_progress_feeders": in_prog_f,
+            "checklist_total": chk_total,
+            "checklist_done": chk_done,
             "feeder_keys": sorted(list(feeders)),
         })
 
@@ -351,6 +365,8 @@ def build_snapshot_from_live(project: dict[str, Any]) -> dict[str, Any]:
             "wave2": 0,
         }
     for iss in issues_list:
+        if iss["issuetype"] == "Sub-task":
+            continue
         oname = iss["owner_name"]
         if oname not in owner_stats:
             owner_stats[oname] = {
@@ -382,7 +398,7 @@ def build_snapshot_from_live(project: dict[str, Any]) -> dict[str, Any]:
         "synced_at": datetime.now(timezone.utc).isoformat(),
         "wave_targets": project.get("wave_targets", {}),
         "metrics": {
-            "total_issues": len(issues_list),
+            "total_issues": core_issue_count,
             "planner_tasks_count": len(planner_tasks),
             "total_links": total_links,
             "red_links_count": len(red_links),
@@ -488,7 +504,7 @@ def get_sync_diff(project_id: str):
     planner_titles = {pt["title"].strip().lower() for pt in snap.get("planner_tasks", [])}
     missing_not_done = []
     for iss in snap.get("issues", []):
-        if iss["issuetype"] == "Epic" or iss["status"] == "Done":
+        if iss["issuetype"] in ("Epic", "Sub-task") or iss["status"] == "Done":
             continue
         if not iss.get("planner_start") and not iss.get("planner_due"):
             # Heuristic check if title not in planner
@@ -586,34 +602,92 @@ def generate_report(project_id: str, req: ReportRequest):
     if req.format == "markdown":
         return {"format": "markdown", "filename": f"{snap['project_code']}_Health_Report_{today_str}.md", "content": md_content}
 
-    # Build .docx using python-docx
+    # Build .docx styled after Beta2_Shipping_Standup_Agenda_and_Project_Health_Report
     import docx  # type: ignore[import-not-found]
-    doc = docx.Document()
-    doc.add_heading(f"{snap['project_name']} ({snap['project_code']}) — Health & Standup Report", level=0)
-    doc.add_paragraph(f"Generated: {today_str} | Audience: {'Executive / Owner Review' if req.audience == 'owner' else 'Standup Triage'}")
-    doc.add_heading("1. Executive Health Summary", level=1)
-    doc.add_paragraph(f"Total Issues: {m['total_issues']} | Active Teams Planner Tasks: {m['planner_tasks_count']}")
-    doc.add_paragraph(f"Health Pulse: {rgb['red']} Red | {rgb['green']} Green | {rgb['blue']} Blue | Dependency Conflicts: {m['red_links_count']}")
+    from docx.shared import Pt, RGBColor as DocxRGB  # type: ignore[import-not-found]
+    from docx.oxml import parse_xml  # type: ignore[import-not-found]
+    from docx.oxml.ns import nsdecls  # type: ignore[import-not-found]
 
-    doc.add_heading("2. Stage-Gate Progress", level=1)
-    tbl = doc.add_table(rows=1, cols=5)
+    doc = docx.Document()
+    p_brand = doc.add_paragraph()
+    r_brand = p_brand.add_run("AETHER SEMICONDUCTORS")
+    r_brand.bold = True
+    r_brand.font.size = Pt(11)
+    r_brand.font.color.rgb = DocxRGB(0x4F, 0x46, 0xE5)
+
+    p_title = doc.add_paragraph()
+    r_title = p_title.add_run(f"{snap['project_name']} ({snap['project_code']}): Stand-Up Agenda & Project Health Report")
+    r_title.bold = True
+    r_title.font.size = Pt(18)
+
+    p_meta = doc.add_paragraph(
+        f"Report Date: {today_str}  |  Audience: {'Company Owner / Executive Review' if req.audience == 'owner' else 'Core Team Stand-Up Meeting'}"
+    )
+    p_meta.runs[0].font.size = Pt(10)
+
+    def _shade_cell(cell, hex_color: str):
+        shading = parse_xml(f'<w:shd {nsdecls("w")} w:fill="{hex_color}"/>')
+        cell._tc.get_or_add_tcPr().append(shading)
+
+    doc.add_heading("1. Executive Health & Timeline Integrity", level=1)
+    doc.add_paragraph(
+        f"Core Issues Tracked: {m['total_issues']}  |  Active Teams Planner Tasks: {m['planner_tasks_count']}  |  "
+        f"Dependency Links Verified: {m['total_links']} ({m['red_links_count']} Red Conflicts)"
+    )
+    doc.add_paragraph(
+        f"Red / Green / Blue Pulse:  {rgb['red']} Red (Risk/Overdue)  •  {rgb['green']} Green (On Track)  •  {rgb['blue']} Blue (Completed / Future Wave 2)"
+    )
+
+    doc.add_heading("2. Stage-Gate Governance & Individual Progress (Gates 1–6)", level=1)
+    tbl = doc.add_table(rows=1, cols=6)
+    tbl.style = "Table Grid"
     hdr = tbl.rows[0].cells
-    for idx, h in enumerate(["Stage", "Wave", "Key", "Target Date", "Status"]):
+    for idx, h in enumerate(["Stage Gate", "Wave", "Jira Key", "Target Date", "Feeder Progress", "Status"]):
         hdr[idx].text = h
+        _shade_cell(hdr[idx], "111111")
+        for p in hdr[idx].paragraphs:
+            for r in p.runs:
+                r.bold = True
+                r.font.color.rgb = DocxRGB(0xFC, 0xFB, 0xF7)
     for g in snap.get("gates", []):
         row = tbl.add_row().cells
         row[0].text = g["stage"]
         row[1].text = g["wave"]
         row[2].text = g["key"]
         row[3].text = g["target_date"] or "TBD"
-        row[4].text = g["status"]
+        row[4].text = f"{g.get('progress_pct', 0)}% ({g.get('done_feeders', 0)}/{g.get('total_feeders', 0)})"
+        row[5].text = g["status"]
 
-    doc.add_heading(f"3. Red Risks & Overdue Items ({len(red_issues)})", level=1)
+    doc.add_heading(f"3. Urgent Deliverables, Red Risks & Overdue Blockers ({len(red_issues)})", level=1)
     if not red_issues:
-        doc.add_paragraph("Zero Red risks or overdue blockers.")
+        doc.add_paragraph("Zero Red risks or overdue blockers detected across the active plan.")
     else:
-        for ri in red_issues[:20]:
-            doc.add_paragraph(f"{ri['key']}: {ri['summary']} (Due: {ri.get('due_date') or 'None'} | Owner: {ri['owner_name']})", style="List Bullet")
+        for ri in red_issues[:25]:
+            doc.add_paragraph(
+                f"{ri['key']} — {ri['summary']} (Due: {ri.get('due_date') or 'None'} | Owner: {ri['owner_name']} | Status: {ri['status']})",
+                style="List Bullet",
+            )
+
+    doc.add_heading("4. Owner-by-Owner Stand-Up Agenda & Accountability", level=1)
+    for o in snap.get("owners", []):
+        if o["total"] == 0:
+            continue
+        p_own = doc.add_paragraph()
+        r_own = p_own.add_run(f"{o['name']} ({o['role']})")
+        r_own.bold = True
+        doc.add_paragraph(
+            f"Total: {o['total']} tasks | Done: {o['done']} | Wave 1: {o['wave1']} | Wave 2: {o['wave2']} | Overdue: {o['overdue']}",
+            style="List Bullet",
+        )
+        owner_active = [
+            i for i in snap["issues"]
+            if i["owner_name"] == o["name"] and i["status"] != "Done" and i["issuetype"] not in ("Epic", "Sub-task")
+        ][:4]
+        for oa in owner_active:
+            doc.add_paragraph(
+                f"[{oa['key']}] {oa['summary']} (Due: {oa.get('due_date') or 'TBD'} | {oa['status']})",
+                style="List Bullet",
+            )
 
     buf = io.BytesIO()
     doc.save(buf)
@@ -621,5 +695,5 @@ def generate_report(project_id: str, req: ReportRequest):
     return StreamingResponse(
         buf,
         media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        headers={"Content-Disposition": f'attachment; filename="{snap["project_code"]}_Health_Report_{today_str}.docx"'},
+        headers={"Content-Disposition": f'attachment; filename="{snap["project_code"]}_Standup_and_Health_Report_{today_str}.docx"'},
     )

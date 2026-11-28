@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeftRight,
@@ -10,20 +10,51 @@ import {
   HelpCircle,
   Layers,
   Moon,
-  Plus,
   RefreshCw,
   ShieldCheck,
   Sun,
   Users,
 } from 'lucide-react';
 import { AetherLogo } from './components/AetherLogo';
-import { AddProjectModal } from './components/AddProjectModal';
 import { GanttTimeline } from './components/GanttTimeline';
+import { ProjectDropdown } from './components/ProjectDropdown';
 import { ReportModal } from './components/ReportModal';
 import { ShortcutsModal } from './components/ShortcutsModal';
-import { ProjectSnapshot, ProjectSummary, SyncDiff, ViewMode } from './types';
+import { GateItem, ProjectSnapshot, ProjectSummary, SyncDiff, ViewMode } from './types';
 
 type SectionKey = 'kpis' | 'gates' | 'gantt' | 'triage' | 'owners';
+
+// Subtle domain tint styling for grouped Stage-Gate containers
+const STAGE_GROUP_STYLES: Record<string, { label: string; tint: string }> = {
+  'Gate 1: Design Freeze': {
+    label: 'Engineering Readiness',
+    tint: 'bg-indigo-500/[0.04] dark:bg-indigo-400/[0.06] border-indigo-500/20 dark:border-indigo-400/25',
+  },
+  'Gate 2: PO Freeze': {
+    label: 'Procurement & POs',
+    tint: 'bg-amber-500/[0.04] dark:bg-amber-400/[0.06] border-amber-500/20 dark:border-amber-400/25',
+  },
+  'Gate 3: Cleanroom ISO': {
+    label: 'Facility & Cleanroom',
+    tint: 'bg-teal-500/[0.04] dark:bg-teal-400/[0.06] border-teal-500/20 dark:border-teal-400/25',
+  },
+  'Gate 4: Staging & IQC': {
+    label: 'Staging & Inward QC',
+    tint: 'bg-sky-500/[0.04] dark:bg-sky-400/[0.06] border-sky-500/20 dark:border-sky-400/25',
+  },
+  'Gate 5: Cleanliness': {
+    label: 'Ultrasonic Cleaning',
+    tint: 'bg-emerald-500/[0.04] dark:bg-emerald-400/[0.06] border-emerald-500/20 dark:border-emerald-400/25',
+  },
+  'Gate 6: PSI & Packing': {
+    label: 'Packaging & PSI',
+    tint: 'bg-violet-500/[0.04] dark:bg-violet-400/[0.06] border-violet-500/20 dark:border-violet-400/25',
+  },
+  'Shipping Release': {
+    label: 'Dispatch & Closeout',
+    tint: 'bg-rose-500/[0.04] dark:bg-rose-400/[0.06] border-rose-500/20 dark:border-rose-400/25',
+  },
+};
 
 export default function App() {
   const [darkMode, setDarkMode] = useState<boolean>(() => localStorage.getItem('aether-theme') === 'dark');
@@ -36,12 +67,9 @@ export default function App() {
   const [syncingAction, setSyncingAction] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
-  // Modals
   const [reportOpen, setReportOpen] = useState(false);
-  const [addProjectOpen, setAddProjectOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
 
-  // Collapsible Sections
   const [collapsed, setCollapsed] = useState<Record<SectionKey, boolean>>({
     kpis: false,
     gates: false,
@@ -50,7 +78,6 @@ export default function App() {
     owners: false,
   });
 
-  // Gantt Filters & Keyboard Selection
   const [waveFilter, setWaveFilter] = useState<string>('ALL');
   const [rgbFilter, setRgbFilter] = useState<string>('ALL');
   const [onlyGates, setOnlyGates] = useState<boolean>(false);
@@ -68,6 +95,13 @@ export default function App() {
       localStorage.setItem('aether-theme', 'light');
     }
   }, [darkMode]);
+
+  // Distinct Standup vs. Owner View behavior:
+  // Owner View spotlights Gates & executive milestones automatically; Standup View shows all tasks.
+  const handleSwitchViewMode = (mode: ViewMode) => {
+    setViewMode(mode);
+    setOnlyGates(mode === 'owner');
+  };
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -149,7 +183,6 @@ export default function App() {
     }
   };
 
-  // Global Keyboard-First Navigation (Work Log Post Generator Style)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement;
@@ -163,7 +196,7 @@ export default function App() {
         return;
       }
 
-      if (shortcutsOpen || reportOpen || addProjectOpen) return;
+      if (shortcutsOpen || reportOpen) return;
 
       switch (e.key.toLowerCase()) {
         case 'j':
@@ -204,7 +237,11 @@ export default function App() {
           showToast('Expanded all sections');
           break;
         case 'v':
-          setViewMode((v) => (v === 'standup' ? 'owner' : 'standup'));
+          setViewMode((v) => {
+            const next = v === 'standup' ? 'owner' : 'standup';
+            setOnlyGates(next === 'owner');
+            return next;
+          });
           break;
         case 't':
           setDarkMode((d) => !d);
@@ -234,19 +271,34 @@ export default function App() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [shortcutsOpen, reportOpen, addProjectOpen, handleRefreshCache, showToast]);
+  }, [shortcutsOpen, reportOpen, handleRefreshCache, showToast]);
+
+  // Group Gates by lifecycle stage
+  const groupedGates = useMemo(() => {
+    const groups: Array<{ stage: string; items: GateItem[] }> = [];
+    const idxMap: Record<string, number> = {};
+    (snapshot?.gates || []).forEach((g) => {
+      if (idxMap[g.stage] === undefined) {
+        idxMap[g.stage] = groups.length;
+        groups.push({ stage: g.stage, items: [g] });
+      } else {
+        groups[idxMap[g.stage]].items.push(g);
+      }
+    });
+    return groups;
+  }, [snapshot?.gates]);
 
   const m = snapshot?.metrics;
   const doneCount = m?.status_counts?.['Done'] || 0;
   const completionPct = m?.total_issues ? Math.round((doneCount / m.total_issues) * 100) : 0;
-  const redIssues = snapshot?.issues.filter((i) => i.rgb === 'red' && i.issuetype !== 'Epic') || [];
+  const redIssues =
+    snapshot?.issues.filter((i) => i.rgb === 'red' && i.issuetype !== 'Epic' && i.issuetype !== 'Sub-task') || [];
 
   return (
     <div className="min-h-screen flex flex-col pb-12">
-      {/* Subtle Prismatic Top Hairline */}
       <div className="prism-hairline w-full sticky top-0 z-40" />
 
-      {/* 1. Top Command & Project Switcher Bar */}
+      {/* 1. Top Command & Smooth Project Switcher Bar */}
       <header className="aether-card sticky top-[2px] z-30 border-x-0 border-t-0 backdrop-blur-md">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-4">
@@ -264,44 +316,29 @@ export default function App() {
 
             <div className="h-6 w-px bg-[var(--border-hairline)] hidden sm:block" />
 
-            <div className="flex items-center gap-1.5">
-              <select
-                value={activeProjectId}
-                onChange={(e) => {
-                  setActiveProjectId(e.target.value);
-                  setActiveGateFilter(null);
-                }}
-                className="px-3 py-1.5 rounded-lg aether-subtle text-xs font-semibold outline-none cursor-pointer"
-              >
-                {projects.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name} ({p.code})
-                  </option>
-                ))}
-              </select>
-              <button
-                onClick={() => setAddProjectOpen(true)}
-                title="Register New Project"
-                className="p-1.5 rounded-lg aether-subtle hover:opacity-80 transition cursor-pointer"
-              >
-                <Plus className="w-3.5 h-3.5" />
-              </button>
-            </div>
+            <ProjectDropdown
+              projects={projects}
+              activeProjectId={activeProjectId}
+              onSelect={(pid) => {
+                setActiveProjectId(pid);
+                setActiveGateFilter(null);
+              }}
+            />
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center p-0.5 rounded-lg aether-subtle text-xs">
+            <div className="flex items-center p-0.5 rounded-xl aether-subtle text-xs">
               <button
-                onClick={() => setViewMode('standup')}
-                className={`px-2.5 py-1 rounded-md font-medium transition cursor-pointer ${
+                onClick={() => handleSwitchViewMode('standup')}
+                className={`px-3 py-1 rounded-lg font-medium transition cursor-pointer ${
                   viewMode === 'standup' ? 'bg-[var(--ink)] text-[var(--canvas)]' : 'text-[var(--ink-muted)]'
                 }`}
               >
                 Standup
               </button>
               <button
-                onClick={() => setViewMode('owner')}
-                className={`px-2.5 py-1 rounded-md font-medium transition cursor-pointer ${
+                onClick={() => handleSwitchViewMode('owner')}
+                className={`px-3 py-1 rounded-lg font-medium transition cursor-pointer ${
                   viewMode === 'owner' ? 'bg-[var(--ink)] text-[var(--canvas)]' : 'text-[var(--ink-muted)]'
                 }`}
               >
@@ -312,7 +349,7 @@ export default function App() {
             <button
               onClick={handleRefreshCache}
               disabled={syncingAction !== null}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg aether-subtle text-xs font-medium hover:opacity-80 disabled:opacity-50 cursor-pointer"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl aether-subtle text-xs font-medium hover:opacity-80 disabled:opacity-50 cursor-pointer"
               title="Refresh cache (Shortcut: R)"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${syncingAction === 'refresh' ? 'animate-spin' : ''}`} />
@@ -322,7 +359,7 @@ export default function App() {
             <button
               onClick={() => handleSync('jira-to-planner')}
               disabled={syncingAction !== null}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg aether-subtle text-xs font-medium hover:opacity-80 disabled:opacity-50 cursor-pointer"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl aether-subtle text-xs font-medium hover:opacity-80 disabled:opacity-50 cursor-pointer"
             >
               <ArrowLeftRight className="w-3.5 h-3.5" />
               {syncingAction === 'jira-to-planner' ? 'Syncing...' : 'Jira → Planner'}
@@ -331,7 +368,7 @@ export default function App() {
             <button
               onClick={() => handleSync('planner-to-jira')}
               disabled={syncingAction !== null}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg aether-subtle text-xs font-medium hover:opacity-80 disabled:opacity-50 cursor-pointer"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl aether-subtle text-xs font-medium hover:opacity-80 disabled:opacity-50 cursor-pointer"
             >
               <ArrowLeftRight className="w-3.5 h-3.5" />
               {syncingAction === 'planner-to-jira' ? 'Syncing...' : 'Planner → Jira'}
@@ -339,7 +376,7 @@ export default function App() {
 
             <button
               onClick={() => setReportOpen(true)}
-              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[var(--ink)] text-[var(--canvas)] text-xs font-medium hover:opacity-90 cursor-pointer"
+              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[var(--ink)] text-[var(--canvas)] text-xs font-medium hover:opacity-90 cursor-pointer"
               title="Generate Report (Shortcut: P)"
             >
               <FileText className="w-3.5 h-3.5" />
@@ -348,7 +385,7 @@ export default function App() {
 
             <button
               onClick={() => setShortcutsOpen(true)}
-              className="p-2 rounded-lg aether-subtle hover:opacity-80 transition cursor-pointer"
+              className="p-2 rounded-xl aether-subtle hover:opacity-80 transition cursor-pointer"
               title="Keyboard Shortcuts (Shortcut: ?)"
             >
               <HelpCircle className="w-3.5 h-3.5" />
@@ -356,7 +393,7 @@ export default function App() {
 
             <button
               onClick={() => setDarkMode(!darkMode)}
-              className="p-2 rounded-lg aether-subtle hover:opacity-80 transition cursor-pointer"
+              className="p-2 rounded-xl aether-subtle hover:opacity-80 transition cursor-pointer"
               title="Toggle Theme (Shortcut: T)"
             >
               {darkMode ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
@@ -365,14 +402,12 @@ export default function App() {
         </div>
       </header>
 
-      {/* Toast */}
       {toast && (
         <div className="fixed bottom-16 right-5 z-50 px-4 py-2.5 rounded-xl bg-[var(--ink)] text-[var(--canvas)] text-xs font-medium shadow-xl">
           {toast}
         </div>
       )}
 
-      {/* Main Content */}
       <main className="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-6 space-y-5">
         {loading && !snapshot ? (
           <div className="py-24 text-center text-sm text-[var(--ink-muted)]">Loading cached project intelligence...</div>
@@ -380,7 +415,7 @@ export default function App() {
           <>
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--ink-muted)]">
               <span>
-                Active Workspace: <strong className="text-[var(--ink)]">{snapshot.project_name}</strong> ({snapshot.project_code})
+                Mode: <strong className="text-[var(--ink)]">{viewMode === 'owner' ? 'Company Owner / Executive Presentation' : 'Daily Standup Triage'}</strong>
               </span>
               <span className="flex items-center gap-1.5">
                 <Clock className="w-3.5 h-3.5" />
@@ -388,7 +423,7 @@ export default function App() {
               </span>
             </div>
 
-            {/* Section 1: Collapsible Executive Health KPIs */}
+            {/* Section 1: Executive Health KPIs */}
             <section className="aether-card rounded-2xl p-5">
               <button
                 onClick={() => toggleSection('kpis')}
@@ -460,7 +495,7 @@ export default function App() {
               )}
             </section>
 
-            {/* Section 2: Collapsible Stage-Gate Stepper with Individual Gate Progress */}
+            {/* Section 2: Grouped Stage-Gate Governance by Functional Domain */}
             <section className="aether-card rounded-2xl p-5 sm:p-6">
               <button
                 onClick={() => toggleSection('gates')}
@@ -470,62 +505,91 @@ export default function App() {
                   {collapsed.gates ? <ChevronRight className="w-4 h-4 text-[var(--ink-muted)]" /> : <ChevronDown className="w-4 h-4 text-[var(--ink-muted)]" />}
                   <Layers className="w-4 h-4 text-[var(--ink-muted)]" />
                   <h2 className="font-serif-display text-xl font-semibold">
-                    Stage-Gate Governance &amp; Individual Progress (Gates 1–6)
+                    Stage-Gate Governance by Domain (Gates 1–6)
                   </h2>
                   <kbd className="px-1.5 py-0.5 text-[10px] font-mono rounded aether-subtle text-[var(--ink-muted)]">2</kbd>
                 </div>
                 <span className="text-xs text-[var(--ink-muted)]">
-                  {snapshot.gates.length} Gates &bull; Click any gate to inspect feeding tasks
+                  Grouped by Domain &bull; Click any gate to inspect feeding tasks
                 </span>
               </button>
 
               {!collapsed.gates && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-3 mt-4 pt-4 border-t border-[var(--border-hairline)]">
-                  {snapshot.gates.map((g) => {
-                    const isActive = activeGateFilter?.key === g.key;
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 mt-4 pt-4 border-t border-[var(--border-hairline)]">
+                  {groupedGates.map((grp) => {
+                    const style = STAGE_GROUP_STYLES[grp.stage] || {
+                      label: grp.stage,
+                      tint: 'aether-subtle',
+                    };
+                    const avgPct = Math.round(
+                      grp.items.reduce((acc, item) => acc + (item.progress_pct || 0), 0) / (grp.items.length || 1)
+                    );
+
                     return (
                       <div
-                        key={g.key}
-                        onClick={() =>
-                          setActiveGateFilter(isActive ? null : { key: g.key, feederKeys: g.feeder_keys || [] })
-                        }
-                        className={`p-3.5 rounded-xl aether-subtle flex flex-col justify-between cursor-pointer transition ${
-                          isActive ? 'ring-2 ring-[var(--status-blue)]' : 'hover:opacity-90'
-                        }`}
+                        key={grp.stage}
+                        className={`rounded-2xl border p-4 flex flex-col gap-3 transition ${style.tint}`}
                       >
-                        <div className="flex items-center justify-between gap-1">
-                          <span className="font-mono text-[11px] font-bold">{g.key}</span>
-                          <span className="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-[var(--surface)] border border-[var(--border-hairline)]">
-                            {g.wave}
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--ink-muted)] block">
+                              {style.label}
+                            </span>
+                            <h3 className="font-serif-display text-base font-bold leading-snug">{grp.stage}</h3>
+                          </div>
+                          <span className="px-2 py-0.5 rounded-full text-[11px] font-mono font-bold bg-[var(--surface)] border border-[var(--border-hairline)]">
+                            {avgPct}%
                           </span>
                         </div>
-                        <p className="text-xs font-semibold mt-2 line-clamp-2">{g.stage}</p>
 
-                        {/* Individual Gate Feeder Progress Bar */}
-                        <div className="mt-3">
-                          <div className="flex items-center justify-between text-[11px] mb-1">
-                            <span className="text-[var(--ink-muted)]">
-                              {g.done_feeders ?? 0}/{g.total_feeders ?? 0} Feeders
-                            </span>
-                            <span className="font-mono font-bold">{g.progress_pct ?? 0}%</span>
-                          </div>
-                          <div className="w-full h-1.5 rounded-full bg-[var(--surface)] overflow-hidden">
-                            <div
-                              className={`h-full rounded-full transition-all ${
-                                (g.progress_pct ?? 0) === 100
-                                  ? 'bg-[var(--status-blue)]'
-                                  : g.rgb === 'red'
-                                  ? 'bg-[var(--status-red)]'
-                                  : 'bg-[var(--status-green)]'
-                              }`}
-                              style={{ width: `${g.progress_pct ?? 0}%` }}
-                            />
-                          </div>
-                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                          {grp.items.map((g) => {
+                            const isActive = activeGateFilter?.key === g.key;
+                            return (
+                              <div
+                                key={g.key}
+                                onClick={() =>
+                                  setActiveGateFilter(isActive ? null : { key: g.key, feederKeys: g.feeder_keys || [] })
+                                }
+                                className={`p-3 rounded-xl bg-[var(--surface)] border border-[var(--border-hairline)] cursor-pointer transition ${
+                                  isActive ? 'ring-2 ring-[var(--status-blue)]' : 'hover:opacity-90'
+                                }`}
+                              >
+                                <div className="flex items-center justify-between gap-1">
+                                  <span className="font-mono text-[11px] font-bold">{g.key}</span>
+                                  <span className="px-1.5 py-0.5 text-[9px] font-semibold rounded bg-[var(--surface-subtle)]">
+                                    {g.wave}
+                                  </span>
+                                </div>
 
-                        <div className="mt-2.5 pt-2 border-t border-[var(--border-hairline)] flex items-center justify-between text-[11px] text-[var(--ink-muted)]">
-                          <span>{g.target_date || 'TBD'}</span>
-                          <span className="font-semibold">{g.status}</span>
+                                <div className="mt-2.5">
+                                  <div className="flex items-center justify-between text-[10px] mb-1 text-[var(--ink-muted)]">
+                                    <span>{g.done_feeders}/{g.total_feeders} Feeders</span>
+                                    <span className="font-mono font-bold text-[var(--ink)]">{g.progress_pct}%</span>
+                                  </div>
+                                  <div className="w-full h-1.5 rounded-full bg-[var(--surface-subtle)] overflow-hidden">
+                                    <div
+                                      className={`h-full rounded-full ${
+                                        g.progress_pct === 100
+                                          ? 'bg-[var(--status-blue)]'
+                                          : g.rgb === 'red'
+                                          ? 'bg-[var(--status-red)]'
+                                          : 'bg-[var(--status-green)]'
+                                      }`}
+                                      style={{ width: `${g.progress_pct}%` }}
+                                    />
+                                  </div>
+                                </div>
+
+                                <div className="mt-2 pt-1.5 border-t border-[var(--border-hairline)] flex items-center justify-between text-[10px] text-[var(--ink-muted)]">
+                                  <span>{g.target_date || 'TBD'}</span>
+                                  <span>
+                                    {g.checklist_done ?? 0}/{g.checklist_total ?? 0} Checks
+                                  </span>
+                                </div>
+                              </div>
+                            );
+                          })}
                         </div>
                       </div>
                     );
@@ -536,7 +600,7 @@ export default function App() {
 
             {/* Section 3: Collapsible Interactive Gantt */}
             <GanttTimeline
-              issues={snapshot.issues}
+              issues={snapshot.issues.filter((i) => i.issuetype !== 'Sub-task')}
               collapsed={collapsed.gantt}
               onToggleCollapse={() => toggleSection('gantt')}
               waveFilter={waveFilter}
@@ -552,7 +616,7 @@ export default function App() {
               openSelectedTrigger={openSelectedTrigger}
             />
 
-            {/* Section 4: Collapsible Standup Triage & Sync Diff */}
+            {/* Section 4: Distinct Standup Triage vs. Owner Executive Risk Register */}
             <section className="aether-card rounded-2xl p-5 sm:p-6">
               <button
                 onClick={() => toggleSection('triage')}
@@ -562,17 +626,18 @@ export default function App() {
                   {collapsed.triage ? <ChevronRight className="w-4 h-4 text-[var(--ink-muted)]" /> : <ChevronDown className="w-4 h-4 text-[var(--ink-muted)]" />}
                   <AlertTriangle className="w-4 h-4 text-[var(--status-red)]" />
                   <h2 className="font-serif-display text-xl font-semibold">
-                    {viewMode === 'standup' ? 'Standup Blockers & Live Sync Diff' : 'Executive Risk Register & Sync Parity'}
+                    {viewMode === 'standup' ? 'Standup Blockers & Live Sync Diff' : 'Executive Risk Register'}
                   </h2>
                   <kbd className="px-1.5 py-0.5 text-[10px] font-mono rounded aether-subtle text-[var(--ink-muted)]">4</kbd>
                 </div>
                 <span className="text-xs text-[var(--ink-muted)]">
-                  {redIssues.length} Red Flagged &bull; {syncDiff?.missing_not_done_for_planner.length ?? 0} Missing in Planner
+                  {redIssues.length} Red Flagged
+                  {viewMode === 'standup' && ` • ${syncDiff?.missing_not_done_for_planner.length ?? 0} Missing in Planner`}
                 </span>
               </button>
 
               {!collapsed.triage && (
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-4 pt-4 border-t border-[var(--border-hairline)]">
+                <div className={`grid grid-cols-1 ${viewMode === 'standup' ? 'lg:grid-cols-2' : ''} gap-6 mt-4 pt-4 border-t border-[var(--border-hairline)]`}>
                   <div>
                     <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--ink-muted)] mb-3">
                       Red Risks &amp; Overdue Blockers ({redIssues.length})
@@ -602,29 +667,31 @@ export default function App() {
                     </div>
                   </div>
 
-                  <div>
-                    <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--ink-muted)] mb-3">
-                      Live Sync Diff Inspector
-                    </h3>
-                    <div className="space-y-2.5 text-xs">
-                      <div className="p-3 rounded-xl aether-subtle flex items-center justify-between">
-                        <span>Not-Done Jira Tasks Missing in Teams Planner</span>
-                        <span className="font-mono font-bold text-sm">
-                          {syncDiff?.missing_not_done_for_planner.length ?? 0}
-                        </span>
-                      </div>
-                      <div className="p-3 rounded-xl aether-subtle flex items-center justify-between">
-                        <span>Active Teams Planner Tasks Tracked</span>
-                        <span className="font-mono font-bold text-sm">{syncDiff?.planner_tasks_active ?? 0}</span>
-                      </div>
-                      <div className="p-3 rounded-xl aether-subtle flex items-center justify-between">
-                        <span>Jira Dependency Link Conflicts (Red Links)</span>
-                        <span className="font-mono font-bold text-sm text-[var(--status-green)]">
-                          {syncDiff?.red_links_count ?? 0}
-                        </span>
+                  {viewMode === 'standup' && (
+                    <div>
+                      <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--ink-muted)] mb-3">
+                        Live Sync Diff Inspector
+                      </h3>
+                      <div className="space-y-2.5 text-xs">
+                        <div className="p-3 rounded-xl aether-subtle flex items-center justify-between">
+                          <span>Not-Done Jira Tasks Missing in Teams Planner</span>
+                          <span className="font-mono font-bold text-sm">
+                            {syncDiff?.missing_not_done_for_planner.length ?? 0}
+                          </span>
+                        </div>
+                        <div className="p-3 rounded-xl aether-subtle flex items-center justify-between">
+                          <span>Active Teams Planner Tasks Tracked</span>
+                          <span className="font-mono font-bold text-sm">{syncDiff?.planner_tasks_active ?? 0}</span>
+                        </div>
+                        <div className="p-3 rounded-xl aether-subtle flex items-center justify-between">
+                          <span>Jira Dependency Link Conflicts (Red Links)</span>
+                          <span className="font-mono font-bold text-sm text-[var(--status-green)]">
+                            {syncDiff?.red_links_count ?? 0}
+                          </span>
+                        </div>
                       </div>
                     </div>
-                  </div>
+                  )}
                 </div>
               )}
             </section>
@@ -683,7 +750,6 @@ export default function App() {
         ) : null}
       </main>
 
-      {/* Sticky Minimalist Keyboard Shortcut Status Bar (Work Log Post Generator Style) */}
       <footer className="aether-card fixed bottom-0 left-0 right-0 z-30 border-x-0 border-b-0 h-11 px-4 sm:px-6 flex items-center justify-between text-[11px] font-mono text-[var(--ink-muted)]">
         <div className="flex items-center gap-4 overflow-x-auto whitespace-nowrap">
           <span><kbd className="px-1.5 py-0.5 rounded aether-subtle font-bold">J/K</kbd> Task</span>
@@ -697,22 +763,7 @@ export default function App() {
         <span className="hidden md:inline text-[10px]">Phase 2 Queued: SharePoint Work Tracker</span>
       </footer>
 
-      <ReportModal
-        open={reportOpen}
-        onClose={() => setReportOpen(false)}
-        projectId={activeProjectId}
-        viewMode={viewMode}
-      />
-
-      <AddProjectModal
-        open={addProjectOpen}
-        onClose={() => setAddProjectOpen(false)}
-        onCreated={(newId) => {
-          loadProjects();
-          setActiveProjectId(newId);
-        }}
-      />
-
+      <ReportModal open={reportOpen} onClose={() => setReportOpen(false)} projectId={activeProjectId} viewMode={viewMode} />
       <ShortcutsModal isOpen={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
     </div>
   );

@@ -1,21 +1,28 @@
 # Python
 __pycache__/
+**/__pycache__/
 *.py[cod]
 *$py.class
 *.env
 .venv/
 env/
 venv/
+.pytest_cache/
+
+# Node / Frontend
+node_modules/
+**/node_modules/
+dist/
+**/dist/
+*.tsbuildinfo
+
+# Platform Local Cache
+platform/cache/
+*.cache.json
 
 # Temporary and Backups
 *.tmp
 *_Backup.docx
 .DS_Store
 Thumbs.db
-
 ~$*
-
-# Graphify (local knowledge graph & caches)
-graphify-out/
-.graphify*
-

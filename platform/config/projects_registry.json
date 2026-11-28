@@ -81,6 +81,12 @@
           "email": "abhijeet.singh@aethersemiconductors.com",
           "aad_id": "98f71064-4f74-4373-9050-1bd3eab25ee5",
           "role": "Mechanical & CAD Support"
+        },
+        {
+          "name": "Abhinav Ranjan",
+          "email": "Abhinav.ranjan@aethersemiconductors.com",
+          "aad_id": "807c96cc-8e00-404f-8b4f-64c41767c47e",
+          "role": "Supply Chain & Shipping Lead"
         }
       ],
       "gates": [

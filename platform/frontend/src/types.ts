@@ -22,6 +22,8 @@ export interface GateItem {
   total_feeders: number;
   done_feeders: number;
   in_progress_feeders: number;
+  checklist_total?: number;
+  checklist_done?: number;
   feeder_keys: string[];
 }
 
