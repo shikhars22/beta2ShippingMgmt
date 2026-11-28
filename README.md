@@ -39,10 +39,10 @@ Hardware and semiconductor manufacturing follows a pipelined continuous-flow mod
 
 | Gate Key | Milestone Summary | Target Date | Parent Epic |
 | :--- | :--- | :--- | :--- |
-| **`B2S-69`** | `[GATE 1] Freeze Design, Specs, and BOMs` | **Dec 02, 2026** | `B2S-4` (*Ensure engineering readiness*) |
-| **`B2S-70`** | `[GATE 2] Freeze Procurement Purchase Orders` | **Dec 08, 2026** | `B2S-5` (*Realize the product*) |
+| **`B2S-69`** | `[GATE 1] Freeze Baseline Design, Specs, and BOMs` | **Dec 02, 2026** | `B2S-4` (*Ensure engineering readiness*) |
+| **`B2S-70`** | `[GATE 2] Freeze Wave 1 & Long-Lead Purchase Orders` | **Dec 08, 2026** | `B2S-5` (*Realize the product*) |
 | **`B2S-71`** | `[GATE 3] Certify Cleanroom Facility & ISO Compliance` | **Jan 04, 2027** | `B2S-46` (*Construct cleanrooms in office*) |
-| **`B2S-72`** | `[GATE 4] Stage, Inspect, and Kit 100% Beta 2 Parts` | **Jan 04, 2027** | `B2S-5` (*Realize the product*) |
+| **`B2S-72`** | `[GATE 4] Stage, Inspect, and Kit Wave 1 Baseline Parts` | **Jan 04, 2027** | `B2S-5` (*Realize the product*) |
 | **`B2S-73`** | `[GATE 5A] Sign Off on Wave 1 Part Cleanliness & Bagging` | **Jan 08, 2027** | `B2S-3` (*Complete cleaning*) |
 | **`B2S-74`** | `[GATE 6A] Sign Off on Wave 1 Pre-Shipment Inspection (PSI)`| **Jan 14, 2027** | `B2S-2` (*Complete packaging*) |
 | **`B2S-75`** | `[SHIPPING GATE 1] Release Dispatch Wave 1` | **Jan 15, 2027** | `B2S-61` (*Ship finalized packages*) |
