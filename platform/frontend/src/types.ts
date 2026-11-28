@@ -18,6 +18,11 @@ export interface GateItem {
   status: string;
   rgb: RGBColor;
   owner: string;
+  progress_pct: number;
+  total_feeders: number;
+  done_feeders: number;
+  in_progress_feeders: number;
+  feeder_keys: string[];
 }
 
 export interface IssueItem {

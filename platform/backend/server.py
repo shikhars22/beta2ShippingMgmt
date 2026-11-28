@@ -268,6 +268,17 @@ def build_snapshot_from_live(project: dict[str, Any]) -> dict[str, Any]:
                         red_keys.add(src_k)
                         red_keys.add(key)
 
+    # Build inward predecessor map for Gate Progress Rollup
+    inward_preds: dict[str, set[str]] = {k: set() for k in issues_map}
+    for key, iss in issues_map.items():
+        for link in iss.get("issuelinks", []):
+            out_iss = link.get("outwardIssue")
+            in_iss = link.get("inwardIssue")
+            if out_iss and out_iss["key"] in issues_map:
+                inward_preds[out_iss["key"]].add(key)
+            if in_iss and in_iss["key"] in issues_map:
+                inward_preds[key].add(in_iss["key"])
+
     # Finalize RGB classification & clean raw issuelinks
     issues_list: list[dict[str, Any]] = []
     rgb_counts = {"red": 0, "green": 0, "blue": 0}
@@ -285,19 +296,44 @@ def build_snapshot_from_live(project: dict[str, Any]) -> dict[str, Any]:
             status_counts[st] = status_counts.get(st, 0) + 1
         issues_list.append(iss)
 
-    # Gates summary
+    # Gates summary with individual feeder progress rollup
     gates_out = []
     for g in project.get("gates", []):
-        g_iss = issues_map.get(g["key"], {})
+        gkey = g["key"]
+        g_iss = issues_map.get(gkey, {})
+        g_parent = g_iss.get("parent_key")
+        g_wave = g["wave"]
+
+        # Direct predecessors from Jira links
+        feeders = {pk for pk in inward_preds.get(gkey, set()) if not issues_map[pk].get("is_gate") and issues_map[pk].get("issuetype") != "Epic"}
+        # Also include same-Epic, same-Wave execution tasks so gates without explicit links still show real progress
+        if g_parent:
+            for k_cand, cand in issues_map.items():
+                if k_cand == gkey or cand.get("is_gate") or cand.get("issuetype") == "Epic":
+                    continue
+                if cand.get("parent_key") == g_parent:
+                    if g_wave == "Shared" or cand.get("wave") in (g_wave, "General", "Shared"):
+                        feeders.add(k_cand)
+
+        total_f = len(feeders)
+        done_f = sum(1 for fk in feeders if issues_map[fk]["status"] == "Done")
+        in_prog_f = sum(1 for fk in feeders if issues_map[fk]["status"] == "In Progress")
+        pct = 100 if g_iss.get("status") == "Done" else (round((done_f / total_f) * 100) if total_f else 0)
+
         gates_out.append({
             "stage": g["stage"],
             "wave": g["wave"],
-            "key": g["key"],
+            "key": gkey,
             "summary": g_iss.get("summary", g["stage"]),
             "target_date": g_iss.get("due_date"),
             "status": g_iss.get("status", "To Do"),
             "rgb": g_iss.get("rgb", "green"),
             "owner": g_iss.get("owner_name", "Unassigned"),
+            "progress_pct": pct,
+            "total_feeders": total_f,
+            "done_feeders": done_f,
+            "in_progress_feeders": in_prog_f,
+            "feeder_keys": sorted(list(feeders)),
         })
 
     # Ownership stats
