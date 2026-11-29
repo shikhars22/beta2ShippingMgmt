@@ -554,6 +554,44 @@ def build_snapshot_from_live(project: dict[str, Any], force_full: bool = False) 
                 planner_msgs_map[pid] = msgs_out
                 planner_refs_map[pid] = refs_out
 
+    # Detect duplicates in Teams Planner and Jira after every build/sync
+    pt_groups: dict[str, list[dict[str, Any]]] = {}
+    for pt in planner_tasks:
+        norm = (pt.get("title") or "").strip().lower()
+        if norm:
+            pt_groups.setdefault(norm, []).append({
+                "id": pt["id"],
+                "title": pt.get("title", ""),
+                "start": (pt.get("startDateTime") or "")[:10] or None,
+                "due": (pt.get("dueDateTime") or "")[:10] or None,
+                "percentComplete": pt.get("percentComplete", 0),
+                "assignees": [owners_by_aad.get(uid, {}).get("name", uid) for uid in (pt.get("assignments") or {}).keys()],
+            })
+    planner_dups = [
+        {"title": items[0]["title"], "count": len(items), "items": items}
+        for items in pt_groups.values()
+        if len(items) > 1
+    ]
+    planner_dups.sort(key=lambda d: d["title"].lower())
+
+    j_groups: dict[str, list[dict[str, Any]]] = {}
+    for iss in issues_list:
+        norm = (iss.get("summary") or "").strip().lower()
+        if norm:
+            j_groups.setdefault(norm, []).append({
+                "key": iss["key"],
+                "summary": iss["summary"],
+                "status": iss["status"],
+                "issuetype": iss["issuetype"],
+                "owner_name": iss["owner_name"],
+            })
+    jira_dups = [
+        {"summary": items[0]["summary"], "count": len(items), "items": items}
+        for items in j_groups.values()
+        if len(items) > 1
+    ]
+    jira_dups.sort(key=lambda d: d["summary"].lower())
+
     snapshot = {
         "project_id": project["id"],
         "project_name": project["name"],
@@ -585,6 +623,10 @@ def build_snapshot_from_live(project: dict[str, Any], force_full: bool = False) 
             for pt in planner_tasks
         ],
         "owners": list(owner_stats.values()),
+        "duplicates": {
+            "planner": planner_dups,
+            "jira": jira_dups,
+        },
     }
     get_cache_path(project["id"]).write_text(json.dumps(snapshot, indent=2), encoding="utf-8")
     return snapshot

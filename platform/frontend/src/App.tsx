@@ -182,7 +182,13 @@ export default function App() {
         setSnapshot(data.snapshot);
         const diffRes = await fetch(`/api/projects/${activeProjectId}/sync-diff`);
         if (diffRes.ok) setSyncDiff(await diffRes.json());
-        showToast('Synchronization completed successfully.');
+        const pDups = data.snapshot.duplicates?.planner?.length ?? 0;
+        const jDups = data.snapshot.duplicates?.jira?.length ?? 0;
+        if (pDups > 0 || jDups > 0) {
+          showToast(`Sync complete — Warning: ${pDups} Planner & ${jDups} Jira duplicate group(s) detected.`);
+        } else {
+          showToast('Synchronization completed successfully (0 duplicates).');
+        }
       } else {
         showToast(data.detail || 'Sync failed');
       }
@@ -736,6 +742,49 @@ export default function App() {
                             {syncDiff?.red_links_count ?? 0}
                           </span>
                         </div>
+                        <div className="p-3 rounded-xl aether-subtle flex items-center justify-between">
+                          <span>Duplicate Tasks in Teams Planner</span>
+                          <span
+                            className={`font-mono font-bold text-sm ${
+                              (snapshot?.duplicates?.planner?.length ?? 0) > 0
+                                ? 'text-[var(--status-red)]'
+                                : 'text-[var(--status-green)]'
+                            }`}
+                          >
+                            {snapshot?.duplicates?.planner?.length ?? 0}
+                          </span>
+                        </div>
+                        <div className="p-3 rounded-xl aether-subtle flex items-center justify-between">
+                          <span>Duplicate Issues in Jira</span>
+                          <span
+                            className={`font-mono font-bold text-sm ${
+                              (snapshot?.duplicates?.jira?.length ?? 0) > 0
+                                ? 'text-[var(--status-red)]'
+                                : 'text-[var(--status-green)]'
+                            }`}
+                          >
+                            {snapshot?.duplicates?.jira?.length ?? 0}
+                          </span>
+                        </div>
+                        {((snapshot?.duplicates?.planner?.length ?? 0) > 0 ||
+                          (snapshot?.duplicates?.jira?.length ?? 0) > 0) && (
+                          <div className="p-3 rounded-xl border border-[var(--status-red)]/30 bg-[var(--status-red)]/5 space-y-1.5 max-h-48 overflow-y-auto">
+                            <div className="font-semibold text-[var(--status-red)] text-[11px] uppercase tracking-wider">
+                              Detected Duplicate Groups
+                            </div>
+                            {snapshot?.duplicates?.planner.map((d) => (
+                              <div key={d.title} className="text-[11px] text-[var(--ink)]">
+                                <span className="font-semibold">[Planner {d.count}x]</span> {d.title}
+                              </div>
+                            ))}
+                            {snapshot?.duplicates?.jira.map((d) => (
+                              <div key={d.summary} className="text-[11px] text-[var(--ink)]">
+                                <span className="font-semibold">[Jira {d.count}x]</span> {d.summary} (
+                                {d.items.map((i) => i.key).join(', ')})
+                              </div>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     </div>
                   )}

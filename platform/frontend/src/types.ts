@@ -98,6 +98,31 @@ export interface ProjectSnapshot {
     assignees: string[];
   }>;
   owners: OwnerStat[];
+  duplicates?: {
+    planner: Array<{
+      title: string;
+      count: number;
+      items: Array<{
+        id: string;
+        title: string;
+        start: string | null;
+        due: string | null;
+        percentComplete: number;
+        assignees: string[];
+      }>;
+    }>;
+    jira: Array<{
+      summary: string;
+      count: number;
+      items: Array<{
+        key: string;
+        summary: string;
+        status: string;
+        issuetype: string;
+        owner_name: string;
+      }>;
+    }>;
+  };
 }
 
 export interface SyncDiff {
