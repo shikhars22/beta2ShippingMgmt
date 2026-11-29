@@ -14,7 +14,27 @@ interface PlannerTaskLite {
   due: string | null;
   percentComplete: number;
   assignees: string[];
+  messages?: string[];
+  references?: Array<{ url: string; alias: string }>;
 }
+
+const normalizeCommentText = (s: string): string => s.replace(/\s+/g, ' ').trim().toLowerCase();
+
+const extractUrlsFromText = (s: string): string[] => s.match(/https?:\/\/[^\s)\]]+/g) || [];
+
+const isTextContainedInList = (needle: string, haystack: string[]): boolean => {
+  const norm = normalizeCommentText(needle);
+  if (!norm) return true;
+  const urls = extractUrlsFromText(needle);
+  if (urls.length > 0 && urls.some((u) => haystack.some((h) => h.includes(u)))) {
+    return true;
+  }
+  const snippet = norm.length > 35 ? norm.slice(0, 35) : norm;
+  return haystack.some((h) => {
+    const nh = normalizeCommentText(h);
+    return nh.includes(norm) || nh.includes(snippet);
+  });
+};
 
 interface SyncChangeItem {
   target: 'Jira' | 'Teams Planner';
@@ -208,13 +228,21 @@ export const SyncConfirmModal: React.FC<SyncConfirmModalProps> = ({
               newVal: pt.title,
             });
           }
-          if (activePropsSet.has('comments') && iss.comments_count === 0) {
-            changes.push({
-              target: 'Jira',
-              field: 'Comments & Links',
-              newVal: '+ Append new comments / file links (skip duplicates)',
-              isAddition: true,
-            });
+          if (activePropsSet.has('comments')) {
+            const jiraComments = iss.comments || [];
+            const pMsgs = pt.messages || [];
+            const pRefs = pt.references || [];
+            const unsyncedMsgs = pMsgs.filter((pm) => !isTextContainedInList(pm, jiraComments)).length;
+            const unsyncedRefs = pRefs.filter((pr) => !jiraComments.some((jc) => jc.includes(pr.url))).length;
+            const totalNew = unsyncedMsgs + unsyncedRefs;
+            if (totalNew > 0) {
+              changes.push({
+                target: 'Jira',
+                field: 'Comments & Links',
+                newVal: `+ Append ${totalNew} new Planner comment(s)/link(s) to Jira`,
+                isAddition: true,
+              });
+            }
           }
         }
       }
@@ -259,13 +287,30 @@ export const SyncConfirmModal: React.FC<SyncConfirmModalProps> = ({
               newVal: iss.owner_name,
             });
           }
-          if (activePropsSet.has('comments') && iss.comments_count > 0) {
-            changes.push({
-              target: 'Teams Planner',
-              field: 'Comments & Links',
-              newVal: '+ Append new Jira comments (skip duplicates)',
-              isAddition: true,
-            });
+          if (activePropsSet.has('comments')) {
+            const jiraComments = iss.comments || [];
+            const pMsgs = pt.messages || [];
+            const pRefUrls = (pt.references || []).map((r) => r.url);
+            const pHaystack = [...pMsgs, ...pRefUrls];
+            const unsyncedJira = jiraComments.filter((jc) => {
+              const normJ = normalizeCommentText(jc);
+              if (!normJ) return false;
+              if (
+                normJ.includes('synced from teams planner task') ||
+                normJ.includes('deliverable attached in teams planner task')
+              ) {
+                return false;
+              }
+              return !isTextContainedInList(jc, pHaystack);
+            }).length;
+            if (unsyncedJira > 0) {
+              changes.push({
+                target: 'Teams Planner',
+                field: 'Comments & Links',
+                newVal: `+ Append ${unsyncedJira} new Jira comment(s) to Planner (with Jira metadata)`,
+                isAddition: true,
+              });
+            }
           }
         }
       }

@@ -46,6 +46,7 @@ export interface IssueItem {
   wave: string;
   is_gate: boolean;
   comments_count: number;
+  comments?: string[];
   rgb: RGBColor;
   planner_task_id?: string | null;
   is_planner_checklist?: boolean;

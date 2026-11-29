@@ -2,12 +2,15 @@
 Provides cached project snapshots (0 LLM tokens), Red/Green/Blue Gantt & dependency analysis,
 dry-run sync diffs, Jira <-> Teams Planner sync execution, and .docx / Markdown report generation.
 """
+import html
 import io
 import json
 import os
 import re
 import subprocess
 import sys
+import urllib.parse
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -129,6 +132,52 @@ def classify_task_rgb(issue: dict[str, Any], has_red_link: bool, today_iso: str)
     return "green"
 
 
+def _adf_to_text(node: Any) -> str:
+    """Recursively extract plain text (and link URLs) from Jira ADF or string comment bodies."""
+    if not node:
+        return ""
+    if isinstance(node, str):
+        return node.strip()
+    if isinstance(node, list):
+        return " ".join(_adf_to_text(item) for item in node).strip()
+    if isinstance(node, dict):
+        ntype = node.get("type", "")
+        if ntype == "text":
+            txt = node.get("text", "")
+            for mark in node.get("marks", []):
+                if mark.get("type") == "link":
+                    href = (mark.get("attrs") or {}).get("href", "")
+                    if href and href not in txt:
+                        txt = f"{txt} ({href})"
+            return txt
+        if ntype == "hardBreak":
+            return "\n"
+        content = node.get("content", [])
+        sep = "\n" if ntype in ("paragraph", "heading", "listItem", "bulletList", "orderedList", "doc") else ""
+        parts = [_adf_to_text(c) for c in content]
+        return sep.join(p for p in parts if p).strip()
+    return ""
+
+
+def _html_to_clean_text(html_str: str) -> str:
+    """Convert Planner HTML comment into clean text preserving link URLs."""
+    if not html_str:
+        return ""
+    def repl_link(m: re.Match) -> str:
+        href = html.unescape(m.group(1).strip())
+        text = html.unescape(re.sub(r"<[^>]+>", "", m.group(2)).strip()) or href
+        return f"[{text}]({href})"
+    s = re.sub(r'<a\s+[^>]*href=["\']([^"\']+)["\'][^>]*>(.*?)</a>', repl_link, html_str, flags=re.IGNORECASE | re.DOTALL)
+    s = re.sub(r'<span[^>]*itemtype="https://schema\.skype\.com/Mention/Person"[^>]*>.*?</span>', "", s, flags=re.IGNORECASE | re.DOTALL)
+    s = re.sub(r"<br\s*/?>", "\n", s, flags=re.IGNORECASE)
+    s = re.sub(r"</?(?:div|p|span)[^>]*>", "\n", s, flags=re.IGNORECASE)
+    s = re.sub(r"<[^>]+>", "", s)
+    s = html.unescape(s)
+    s = re.sub(r"[ \t]+", " ", s)
+    lines = [line.strip() for line in s.splitlines()]
+    return "\n".join(line for line in lines if line).strip()
+
+
 def get_raw_cache_path(project_id: str) -> Path:
     return CACHE_DIR / f"{project_id}_raw.json"
 
@@ -244,6 +293,7 @@ def build_snapshot_from_live(project: dict[str, Any], force_full: bool = False) 
         wave = "Shared" if ("Wave1" in labels and "Wave2" in labels) else ("Wave 1" if "Wave1" in labels else ("Wave 2" if "Wave2" in labels else "General"))
 
         comments_list = (f.get("comment") or {}).get("comments", [])
+        comment_texts = [t for t in (_adf_to_text(c.get("body")) for c in comments_list) if t]
         flagged_val = f.get("customfield_10021")
         is_flagged = bool(flagged_val) if isinstance(flagged_val, list) else bool(flagged_val)
         issues_map[key] = {
@@ -264,6 +314,7 @@ def build_snapshot_from_live(project: dict[str, Any], force_full: bool = False) 
             "wave": wave,
             "is_gate": "Gate" in labels or "[GATE" in f.get("summary", "").upper() or "[SHIPPING GATE" in f.get("summary", "").upper(),
             "comments_count": len(comments_list),
+            "comments": comment_texts,
             "issuelinks": f.get("issuelinks", []),
         }
 
@@ -470,6 +521,39 @@ def build_snapshot_from_live(project: dict[str, Any], force_full: bool = False) 
         elif iss["wave"] == "Wave 2":
             st_row["wave2"] += 1
 
+    # Fetch Planner task messages & file references concurrently for mapped tasks
+    planner_msgs_map: dict[str, list[str]] = {}
+    planner_refs_map: dict[str, list[dict[str, str]]] = {}
+    mapped_pids = {iss["planner_task_id"] for iss in issues_list if iss.get("planner_task_id")}
+    if planner_token and mapped_pids:
+        p_hdrs = {"Authorization": f"Bearer {planner_token}"}
+        def _fetch_pt_extras(pid: str) -> tuple[str, list[str], list[dict[str, str]]]:
+            msgs_out: list[str] = []
+            refs_out: list[dict[str, str]] = []
+            try:
+                with httpx.Client(timeout=15.0) as c:
+                    mr = c.get(f"https://graph.microsoft.com/beta/planner/tasks/{pid}/messages", headers=p_hdrs)
+                    if mr.status_code == 200:
+                        for m in mr.json().get("value", []):
+                            ct = _html_to_clean_text(m.get("content", ""))
+                            if ct:
+                                msgs_out.append(ct)
+                    dr = c.get(f"https://graph.microsoft.com/v1.0/planner/tasks/{pid}/details", headers=p_hdrs)
+                    if dr.status_code == 200:
+                        for u_enc, robj in (dr.json().get("references") or {}).items():
+                            refs_out.append({
+                                "url": urllib.parse.unquote(u_enc),
+                                "alias": (robj or {}).get("alias") or "Document",
+                            })
+            except Exception:
+                pass
+            return pid, msgs_out, refs_out
+
+        with ThreadPoolExecutor(max_workers=10) as pool:
+            for pid, msgs_out, refs_out in pool.map(_fetch_pt_extras, mapped_pids):
+                planner_msgs_map[pid] = msgs_out
+                planner_refs_map[pid] = refs_out
+
     snapshot = {
         "project_id": project["id"],
         "project_name": project["name"],
@@ -495,6 +579,8 @@ def build_snapshot_from_live(project: dict[str, Any], force_full: bool = False) 
                 "due": (pt.get("dueDateTime") or "")[:10] or None,
                 "percentComplete": pt.get("percentComplete", 0),
                 "assignees": [owners_by_aad.get(uid, {}).get("name", uid) for uid in (pt.get("assignments") or {}).keys()],
+                "messages": planner_msgs_map.get(pt["id"], []),
+                "references": planner_refs_map.get(pt["id"], []),
             }
             for pt in planner_tasks
         ],
@@ -676,6 +762,8 @@ def unified_sync(project_id: str, req: UnifiedSyncRequest):
         logs.append(_run_repo_script("create_missing_planner_tasks.py")["stdout"])
         if "assigned_to" in props:
             logs.append(_run_repo_script("reassign_planner_tasks_to_owners.py")["stdout"])
+        if "comments" in props:
+            logs.append(_run_repo_script("sync_jira_comments_to_planner.py")["stdout"])
 
     snapshot = build_snapshot_from_live(project, force_full=True)
     return {"status": "ok", "logs": logs, "snapshot": snapshot}
