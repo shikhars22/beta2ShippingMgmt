@@ -19,8 +19,9 @@ interface PlannerTaskLite {
 interface SyncChangeItem {
   target: 'Jira' | 'Teams Planner';
   field: string;
-  oldVal: string;
+  oldVal?: string;
   newVal: string;
+  isAddition?: boolean;
 }
 
 interface AffectedIssueRow extends IssueItem {
@@ -188,8 +189,8 @@ export const SyncConfirmModal: React.FC<SyncConfirmModalProps> = ({
             changes.push({
               target: 'Jira',
               field: 'Comments & Links',
-              oldVal: '0 synced',
-              newVal: 'Check & sync Planner chat',
+              newVal: '+ Append new comments / file links (skip duplicates)',
+              isAddition: true,
             });
           }
         }
@@ -233,6 +234,14 @@ export const SyncConfirmModal: React.FC<SyncConfirmModalProps> = ({
               field: 'Assignee',
               oldVal: pt.assignees.join(', ') || 'Unassigned',
               newVal: iss.owner_name,
+            });
+          }
+          if (activePropsSet.has('comments') && iss.comments_count > 0) {
+            changes.push({
+              target: 'Teams Planner',
+              field: 'Comments & Links',
+              newVal: '+ Append new Jira comments (skip duplicates)',
+              isAddition: true,
             });
           }
         }
@@ -308,16 +317,23 @@ export const SyncConfirmModal: React.FC<SyncConfirmModalProps> = ({
     },
     {
       key: 'changes',
-      label: 'Changes (Old → New)',
-      getValue: (r) => r.changes.map((c) => `${c.field}: ${c.oldVal} -> ${c.newVal}`).join('; '),
+      label: 'Changes / Additions',
+      getValue: (r) =>
+        r.changes.map((c) => (c.isAddition ? `${c.field}: ${c.newVal}` : `${c.field}: ${c.oldVal} -> ${c.newVal}`)).join('; '),
       render: (r) => (
-        <div className="space-y-1 min-w-[220px]">
+        <div className="space-y-1 min-w-[230px]">
           {r.changes.map((c, idx) => (
             <div key={idx} className="text-[11px] leading-snug">
               <span className="text-[var(--ink-muted)] font-medium">{c.field}: </span>
-              <span className="text-[var(--status-red)] line-through font-mono">{c.oldVal}</span>
-              <span className="mx-1 text-[var(--ink-muted)]">→</span>
-              <span className="text-[var(--status-green)] font-semibold font-mono">{c.newVal}</span>
+              {c.isAddition ? (
+                <span className="text-[var(--status-green)] font-semibold">{c.newVal}</span>
+              ) : (
+                <>
+                  <span className="text-[var(--status-red)] line-through font-mono">{c.oldVal}</span>
+                  <span className="mx-1 text-[var(--ink-muted)]">→</span>
+                  <span className="text-[var(--status-green)] font-semibold font-mono">{c.newVal}</span>
+                </>
+              )}
             </div>
           ))}
         </div>
