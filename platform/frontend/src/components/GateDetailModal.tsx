@@ -61,12 +61,24 @@ export const GateDetailModal: React.FC<GateDetailModalProps> = ({
       render: (r) => <span className="font-medium block max-w-[260px]">{r.summary}</span>,
     },
     {
-      key: 'dates',
-      label: 'Start → Due',
-      getValue: (r) => `${formatDateDMY(r.start_date)} → ${formatDateDMY(r.due_date)}`,
+      key: 'start_date',
+      label: 'Start Date',
+      getValue: (r) => formatDateDMY(r.start_date),
+      sortValue: (r) => r.start_date || '9999-99-99',
       render: (r) => (
         <span className="font-mono text-[11px] text-[var(--ink-muted)] whitespace-nowrap">
-          {formatDateDMY(r.start_date)} → {formatDateDMY(r.due_date)}
+          {formatDateDMY(r.start_date)}
+        </span>
+      ),
+    },
+    {
+      key: 'due_date',
+      label: 'Due Date',
+      getValue: (r) => formatDateDMY(r.due_date),
+      sortValue: (r) => r.due_date || '9999-99-99',
+      render: (r) => (
+        <span className="font-mono text-[11px] text-[var(--ink-muted)] whitespace-nowrap">
+          {formatDateDMY(r.due_date)}
         </span>
       ),
     },

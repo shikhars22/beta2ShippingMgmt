@@ -8,6 +8,7 @@ export interface ColumnDef<T> {
   label: string;
   align?: 'left' | 'center';
   getValue: (row: T) => string | number;
+  sortValue?: (row: T) => string | number;
   render?: (row: T) => React.ReactNode;
 }
 
@@ -88,8 +89,8 @@ export function SortableFilterTable<T>({
       const col = columns.find((c) => c.key === sortKey);
       if (col) {
         out = [...out].sort((a, b) => {
-          const va = col.getValue(a);
-          const vb = col.getValue(b);
+          const va = col.sortValue ? col.sortValue(a) : col.getValue(a);
+          const vb = col.sortValue ? col.sortValue(b) : col.getValue(b);
           if (typeof va === 'number' && typeof vb === 'number') {
             return sortDir === 'asc' ? va - vb : vb - va;
           }

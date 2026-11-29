@@ -24,7 +24,7 @@ import { ProjectDropdown } from './components/ProjectDropdown';
 import { ReportModal } from './components/ReportModal';
 import { ShortcutsModal } from './components/ShortcutsModal';
 import { ColumnDef, SortableFilterTable } from './components/SortableFilterTable';
-import { SyncConfirmModal } from './components/SyncConfirmModal';
+import { SyncConfirmModal, SyncDirection } from './components/SyncConfirmModal';
 import { GateItem, OwnerStat, ProjectSnapshot, ProjectSummary, SyncDiff, ViewMode } from './types';
 import { formatDateDMY } from './utils/formatDate';
 
@@ -76,7 +76,7 @@ export default function App() {
   const [reportOpen, setReportOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [selectedGateModal, setSelectedGateModal] = useState<GateItem | null>(null);
-  const [pendingSyncDirection, setPendingSyncDirection] = useState<'jira-to-planner' | 'planner-to-jira' | null>(null);
+  const [syncModalOpen, setSyncModalOpen] = useState(false);
 
   const [collapsed, setCollapsed] = useState<Record<SectionKey, boolean>>({
     kpis: false,
@@ -151,36 +151,36 @@ export default function App() {
     }
   }, [activeProjectId]);
 
-  const handleRefreshCache = useCallback(async () => {
-    setSyncingAction('refresh');
+  const handleRefreshCache = useCallback(async (full = false) => {
+    setSyncingAction(full ? 'rebuild' : 'refresh');
     try {
-      const res = await fetch(`/api/projects/${activeProjectId}/refresh`, { method: 'POST' });
+      const res = await fetch(`/api/projects/${activeProjectId}/refresh?full=${full}`, { method: 'POST' });
       if (res.ok) {
         const snap = await res.json();
         setSnapshot(snap);
         const diffRes = await fetch(`/api/projects/${activeProjectId}/sync-diff`);
         if (diffRes.ok) setSyncDiff(await diffRes.json());
-        showToast('Delta cache refreshed from Jira & Teams Planner.');
+        showToast(full ? 'Full cache rebuilt from Jira & Teams Planner.' : 'Delta cache refreshed.');
       }
     } finally {
       setSyncingAction(null);
     }
   }, [activeProjectId, showToast]);
 
-  const executeSync = async (direction: 'jira-to-planner' | 'planner-to-jira') => {
-    setSyncingAction(direction);
+  const executeSync = async (direction: SyncDirection, properties: string[]) => {
+    setSyncingAction('sync');
     try {
-      const res = await fetch(`/api/projects/${activeProjectId}/sync/${direction}`, { method: 'POST' });
+      const res = await fetch(`/api/projects/${activeProjectId}/sync`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ direction, properties }),
+      });
       const data = await res.json();
       if (res.ok && data.snapshot) {
         setSnapshot(data.snapshot);
         const diffRes = await fetch(`/api/projects/${activeProjectId}/sync-diff`);
         if (diffRes.ok) setSyncDiff(await diffRes.json());
-        showToast(
-          direction === 'jira-to-planner'
-            ? 'Synced Jira → Teams Planner successfully.'
-            : 'Synced Teams Planner → Jira successfully.'
-        );
+        showToast('Synchronization completed successfully.');
       } else {
         showToast(data.detail || 'Sync failed');
       }
@@ -202,7 +202,7 @@ export default function App() {
         return;
       }
 
-      if (shortcutsOpen || reportOpen || selectedGateModal || pendingSyncDirection) return;
+      if (shortcutsOpen || reportOpen || selectedGateModal || syncModalOpen) return;
 
       switch (e.key.toLowerCase()) {
         case 'j':
@@ -277,7 +277,7 @@ export default function App() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [shortcutsOpen, reportOpen, selectedGateModal, pendingSyncDirection, handleRefreshCache, showToast]);
+  }, [shortcutsOpen, reportOpen, selectedGateModal, syncModalOpen, handleRefreshCache, showToast]);
 
   const groupedGates = useMemo(() => {
     const groups: Array<{ stage: string; items: GateItem[] }> = [];
@@ -371,7 +371,7 @@ export default function App() {
             </div>
 
             <button
-              onClick={handleRefreshCache}
+              onClick={() => handleRefreshCache(false)}
               disabled={syncingAction !== null}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl aether-subtle text-xs font-medium hover:opacity-80 disabled:opacity-50 cursor-pointer"
               title="Delta Refresh cache (Shortcut: R)"
@@ -381,21 +381,22 @@ export default function App() {
             </button>
 
             <button
-              onClick={() => setPendingSyncDirection('jira-to-planner')}
+              onClick={() => handleRefreshCache(true)}
               disabled={syncingAction !== null}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl aether-subtle text-xs font-medium hover:opacity-80 disabled:opacity-50 cursor-pointer"
+              title="Rebuild Full Cache from Jira & Planner"
             >
-              <ArrowLeftRight className="w-3.5 h-3.5" />
-              {syncingAction === 'jira-to-planner' ? 'Syncing...' : 'Jira → Planner'}
+              <RefreshCw className={`w-3.5 h-3.5 ${syncingAction === 'rebuild' ? 'animate-spin' : ''}`} />
+              Rebuild
             </button>
 
             <button
-              onClick={() => setPendingSyncDirection('planner-to-jira')}
+              onClick={() => setSyncModalOpen(true)}
               disabled={syncingAction !== null}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl aether-subtle text-xs font-medium hover:opacity-80 disabled:opacity-50 cursor-pointer"
             >
               <ArrowLeftRight className="w-3.5 h-3.5" />
-              {syncingAction === 'planner-to-jira' ? 'Syncing...' : 'Planner → Jira'}
+              {syncingAction === 'sync' ? 'Syncing...' : 'Sync'}
             </button>
 
             <button
@@ -787,9 +788,10 @@ export default function App() {
         }
       />
       <SyncConfirmModal
-        direction={pendingSyncDirection}
+        open={syncModalOpen}
         issues={snapshot?.issues || []}
-        onClose={() => setPendingSyncDirection(null)}
+        plannerTasks={snapshot?.planner_tasks || []}
+        onClose={() => setSyncModalOpen(false)}
         onConfirm={executeSync}
       />
     </div>

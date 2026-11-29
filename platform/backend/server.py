@@ -54,6 +54,11 @@ class ReportRequest(BaseModel):
     format: str = "markdown"  # "markdown" or "docx"
 
 
+class UnifiedSyncRequest(BaseModel):
+    direction: str = "planner-to-jira"  # "planner-to-jira" | "jira-to-planner" | "both"
+    properties: list[str] = ["name", "start_date", "due_date", "comments", "assigned_to"]
+
+
 def load_registry() -> dict[str, Any]:
     return json.loads(CONFIG_FILE.read_text(encoding="utf-8"))
 
@@ -617,131 +622,228 @@ def sync_planner_to_jira(project_id: str):
     return {"status": "ok", "logs": [res_dates["stdout"], res_comments["stdout"]], "snapshot": snapshot}
 
 
+@app.post("/api/projects/{project_id}/sync")
+def unified_sync(project_id: str, req: UnifiedSyncRequest):
+    project = get_project_config(project_id)
+    logs: list[str] = []
+    props = set(req.properties)
+
+    if req.direction in ("planner-to-jira", "both"):
+        if "start_date" in props or "due_date" in props:
+            logs.append(_run_repo_script("sync_planner_dates_to_jira.py")["stdout"])
+        if "comments" in props:
+            logs.append(_run_repo_script("sync_planner_comments_and_links_to_jira.py")["stdout"])
+
+    if req.direction in ("jira-to-planner", "both"):
+        logs.append(_run_repo_script("create_missing_planner_tasks.py")["stdout"])
+        if "assigned_to" in props:
+            logs.append(_run_repo_script("reassign_planner_tasks_to_owners.py")["stdout"])
+
+    snapshot = build_snapshot_from_live(project, force_full=True)
+    return {"status": "ok", "logs": logs, "snapshot": snapshot}
+
+
+def _fmt_dmy(iso: str | None) -> str:
+    if not iso:
+        return "TBD"
+    parts = iso[:10].split("-")
+    return f"{parts[2]}-{parts[1]}-{parts[0]}" if len(parts) == 3 else iso
+
+
 @app.post("/api/projects/{project_id}/report")
 def generate_report(project_id: str, req: ReportRequest):
     snap = get_snapshot(project_id)
     m = snap["metrics"]
     rgb = m["rgb_counts"]
-    today_str = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    today_dmy = datetime.now(timezone.utc).strftime("%d-%m-%Y")
+    today_long = datetime.now(timezone.utc).strftime("%A, %B %d, %Y")
+
+    red_issues = [i for i in snap["issues"] if i["rgb"] == "red" and i.get("issuetype") not in ("Epic", "Sub-task")]
 
     lines = [
-        f"# {snap['project_name']} ({snap['project_code']}) — Project Health & Standup Report",
-        f"**Generated:** {today_str} | **Audience:** {'Executive / Owner Review' if req.audience == 'owner' else 'Standup Triage'}",
+        f"# {snap['project_name']} ({snap['project_code']}) — Project Stand-Up Brief & Health Report",
+        f"**Meeting Date:** {today_long} | **Prepared for:** {'Company Owner & Executive Review' if req.audience == 'owner' else 'Shikhar Kumar Gupta & Core Team'}",
         "",
-        "## 1. Executive Health Summary",
-        f"- **Total Issues:** {m['total_issues']} | **Active Teams Planner Tasks:** {m['planner_tasks_count']}",
-        f"- **Timeline & Link Health:** {rgb['red']} Red (Risk/Conflict) | {rgb['green']} Green (On Track) | {rgb['blue']} Blue (Done/Scheduled)",
+        "## 1. Executive Health & Timeline Integrity",
+        f"- **Core Issues:** {m['total_issues']} | **Active Planner Tasks:** {m['planner_tasks_count']}",
+        f"- **Red / Green / Blue Pulse:** {rgb['red']} Red | {rgb['green']} Green | {rgb['blue']} Blue",
         f"- **Dependency Integrity:** {m['total_links']} Links Verified ({m['red_links_count']} Red Conflicts)",
         "",
-        "## 2. Stage-Gate Progress",
-        "| Stage | Wave | Jira Key | Target Date | Status | Owner |",
-        "| :--- | :---: | :--- | :--- | :--- | :--- |",
+        "## 2. Stage-Gate Progress (Gates 1–6 & Shipping)",
+        "| Gate | Stage | Wave | Jira Key | Target Date | Feeder Progress | Status |",
+        "| :--- | :--- | :---: | :--- | :--- | :---: | :--- |",
     ]
     for g in snap.get("gates", []):
-        lines.append(f"| {g['stage']} | {g['wave']} | {g['key']} | {g['target_date'] or 'TBD'} | {g['status']} | {g['owner']} |")
+        lines.append(
+            f"| {g.get('gate_code', g['key'])} | {g['stage']} | {g['wave']} | {g['key']} | {_fmt_dmy(g['target_date'])} | {g.get('progress_pct', 0)}% ({g.get('done_feeders', 0)}/{g.get('total_feeders', 0)}) | {g['status']} |"
+        )
 
-    red_issues = [i for i in snap["issues"] if i["rgb"] == "red"]
-    lines.extend(["", f"## 3. Red Risks & Overdue Blockers ({len(red_issues)})"])
+    lines.extend(["", f"## 3. Critical Bottlenecks & Red Risks ({len(red_issues)})"])
     if not red_issues:
         lines.append("- Zero Red risks or overdue blockers detected.")
     else:
-        for ri in red_issues[:20]:
-            lines.append(f"- **{ri['key']}**: {ri['summary']} *(Due: {ri.get('due_date') or 'None'} | Owner: {ri['owner_name']})*")
+        for ri in red_issues[:25]:
+            lines.append(f"- **{ri['key']}**: {ri['summary']} *(Due: {_fmt_dmy(ri.get('due_date'))} | Owner: {ri['owner_name']})*")
 
-    lines.extend(["", "## 4. Ownership & Accountability Matrix", "| Owner | Role | Total | Done | Overdue |", "| :--- | :--- | :---: | :---: | :---: |"])
+    lines.extend(["", "## 4. Owner-by-Owner Stand-Up Agenda", "| Owner | Role | Total | Done | Wave 1 | Wave 2 | Overdue |", "| :--- | :--- | :---: | :---: | :---: | :---: | :---: |"])
     for o in snap.get("owners", []):
-        lines.append(f"| {o['name']} | {o['role']} | {o['total']} | {o['done']} | {o['overdue']} |")
+        lines.append(f"| {o['name']} | {o['role']} | {o['total']} | {o['done']} | {o['wave1']} | {o['wave2']} | {o['overdue']} |")
 
     md_content = "\n".join(lines)
     if req.format == "markdown":
-        return {"format": "markdown", "filename": f"{snap['project_code']}_Health_Report_{today_str}.md", "content": md_content}
+        return {"format": "markdown", "filename": f"{snap['project_code']}_Standup_Health_Report_{today_dmy}.md", "content": md_content}
 
-    # Build .docx styled after Beta2_Shipping_Standup_Agenda_and_Project_Health_Report
+    # Build .docx matching Beta2_Shipping_Standup_Agenda_and_Project_Health_Report 27-11-2026_Backup.docx
     import docx  # type: ignore[import-not-found]
-    from docx.shared import Pt, RGBColor as DocxRGB  # type: ignore[import-not-found]
+    from docx.shared import Inches, Pt, RGBColor as DocxRGB  # type: ignore[import-not-found]
     from docx.oxml import parse_xml  # type: ignore[import-not-found]
     from docx.oxml.ns import nsdecls  # type: ignore[import-not-found]
 
     doc = docx.Document()
-    p_brand = doc.add_paragraph()
-    r_brand = p_brand.add_run("AETHER SEMICONDUCTORS")
-    r_brand.bold = True
-    r_brand.font.size = Pt(11)
-    r_brand.font.color.rgb = DocxRGB(0x4F, 0x46, 0xE5)
+    for sec in doc.sections:
+        sec.top_margin = Inches(0.8)
+        sec.bottom_margin = Inches(0.8)
+        sec.left_margin = Inches(0.8)
+        sec.right_margin = Inches(0.8)
 
-    p_title = doc.add_paragraph()
-    r_title = p_title.add_run(f"{snap['project_name']} ({snap['project_code']}): Stand-Up Agenda & Project Health Report")
-    r_title.bold = True
-    r_title.font.size = Pt(18)
-
-    p_meta = doc.add_paragraph(
-        f"Report Date: {today_str}  |  Audience: {'Company Owner / Executive Review' if req.audience == 'owner' else 'Core Team Stand-Up Meeting'}"
-    )
-    p_meta.runs[0].font.size = Pt(10)
+    NAVY = DocxRGB(0x00, 0x33, 0x66)
+    TEAL = DocxRGB(0x00, 0x66, 0x99)
+    GRAY = DocxRGB(0x4B, 0x55, 0x63)
+    WHITE = DocxRGB(0xFF, 0xFF, 0xFF)
 
     def _shade_cell(cell, hex_color: str):
         shading = parse_xml(f'<w:shd {nsdecls("w")} w:fill="{hex_color}"/>')
         cell._tc.get_or_add_tcPr().append(shading)
 
-    doc.add_heading("1. Executive Health & Timeline Integrity", level=1)
-    doc.add_paragraph(
-        f"Core Issues Tracked: {m['total_issues']}  |  Active Teams Planner Tasks: {m['planner_tasks_count']}  |  "
-        f"Dependency Links Verified: {m['total_links']} ({m['red_links_count']} Red Conflicts)"
+    def _add_callout(text: str, fill_hex: str):
+        t = doc.add_table(rows=1, cols=1)
+        t.style = "Table Grid"
+        c = t.rows[0].cells[0]
+        _shade_cell(c, fill_hex)
+        p = c.paragraphs[0]
+        r = p.add_run(text)
+        r.font.size = Pt(9.5)
+        r.font.color.rgb = NAVY
+        doc.add_paragraph()
+
+    def _add_sec_heading(text: str):
+        p = doc.add_paragraph()
+        p.paragraph_format.space_before = Pt(12)
+        p.paragraph_format.space_after = Pt(4)
+        r = p.add_run(text)
+        r.bold = True
+        r.font.size = Pt(14)
+        r.font.color.rgb = NAVY
+
+    def _style_table(tbl, headers: list[str]):
+        tbl.style = "Table Grid"
+        hdr = tbl.rows[0].cells
+        for idx, h in enumerate(headers):
+            hdr[idx].text = h
+            _shade_cell(hdr[idx], "003366")
+            for p in hdr[idx].paragraphs:
+                for r in p.runs:
+                    r.bold = True
+                    r.font.size = Pt(9)
+                    r.font.color.rgb = WHITE
+
+    p0 = doc.add_paragraph()
+    r0 = p0.add_run("AETHER SEMICONDUCTORS")
+    r0.bold = True
+    r0.font.size = Pt(10)
+    r0.font.color.rgb = TEAL
+
+    p1 = doc.add_paragraph()
+    r1 = p1.add_run(f"{snap['project_name']}: Project Stand-Up Meeting Brief & Health Report")
+    r1.bold = True
+    r1.font.size = Pt(20)
+    r1.font.color.rgb = NAVY
+
+    p2 = doc.add_paragraph()
+    r2 = p2.add_run(
+        f"Meeting Date: {today_long}  |  Prepared for: "
+        f"{'Company Owner & Executive Review' if req.audience == 'owner' else 'Shikhar Kumar Gupta & Core Team'}"
     )
-    doc.add_paragraph(
-        f"Red / Green / Blue Pulse:  {rgb['red']} Red (Risk/Overdue)  •  {rgb['green']} Green (On Track)  •  {rgb['blue']} Blue (Completed / Future Wave 2)"
+    r2.font.size = Pt(10)
+    r2.font.color.rgb = GRAY
+
+    _add_callout(
+        f"📌 STAND-UP PURPOSE & OBJECTIVES: Consolidates live Jira ({m['total_issues']} core issues) & Teams Planner "
+        f"({m['planner_tasks_count']} tasks) health, {m['red_links_count']} Red dependency conflicts, "
+        f"{len(red_issues)} overdue/risk deliverables, Stage-Gate progress (1A–6B), and owner-by-owner stand-up agendas.",
+        "EFF6FF",
     )
 
-    doc.add_heading("2. Stage-Gate Governance & Individual Progress (Gates 1–6)", level=1)
-    tbl = doc.add_table(rows=1, cols=6)
-    tbl.style = "Table Grid"
-    hdr = tbl.rows[0].cells
-    for idx, h in enumerate(["Stage Gate", "Wave", "Jira Key", "Target Date", "Feeder Progress", "Status"]):
-        hdr[idx].text = h
-        _shade_cell(hdr[idx], "111111")
-        for p in hdr[idx].paragraphs:
-            for r in p.runs:
-                r.bold = True
-                r.font.color.rgb = DocxRGB(0xFC, 0xFB, 0xF7)
-    for g in snap.get("gates", []):
-        row = tbl.add_row().cells
-        row[0].text = g["stage"]
-        row[1].text = g["wave"]
-        row[2].text = g["key"]
-        row[3].text = g["target_date"] or "TBD"
-        row[4].text = f"{g.get('progress_pct', 0)}% ({g.get('done_feeders', 0)}/{g.get('total_feeders', 0)})"
-        row[5].text = g["status"]
+    _add_sec_heading("1. Executive Health Pulse & Timeline Integrity")
+    doc.add_paragraph(
+        f"• Red / Green / Blue Distribution:  {rgb['red']} Red (Risk/Overdue)  |  {rgb['green']} Green (Active On-Track)  |  {rgb['blue']} Blue (Completed / Future Wave 2)\n"
+        f"• Dependency Integrity:  {m['total_links']} Verified Dependency Links ({m['red_links_count']} Red Conflicts)\n"
+        f"• Realistic Release Targets:  Wave 1 = {_fmt_dmy(snap.get('wave_targets', {}).get('wave1_release'))}  |  Wave 2 = {_fmt_dmy(snap.get('wave_targets', {}).get('wave2_release'))}"
+    )
 
-    doc.add_heading(f"3. Urgent Deliverables, Red Risks & Overdue Blockers ({len(red_issues)})", level=1)
-    if not red_issues:
-        doc.add_paragraph("Zero Red risks or overdue blockers detected across the active plan.")
+    _add_sec_heading("2. Stage-Gate Governance & Feeder Progress (Gates 1–6 & Shipping)")
+    gtbl = doc.add_table(rows=1, cols=7)
+    _style_table(gtbl, ["Gate", "Stage", "Wave", "Jira Key", "Target Date", "Feeder %", "Status"])
+    for idx, g in enumerate(snap.get("gates", [])):
+        row = gtbl.add_row().cells
+        vals = [
+            g.get("gate_code", g["key"]),
+            g["stage"],
+            g["wave"],
+            g["key"],
+            _fmt_dmy(g.get("target_date")),
+            f"{g.get('progress_pct', 0)}% ({g.get('done_feeders', 0)}/{g.get('total_feeders', 0)})",
+            g["status"],
+        ]
+        for ci, val in enumerate(vals):
+            row[ci].text = val
+            if idx % 2 == 1:
+                _shade_cell(row[ci], "F8FAFC")
+            for p in row[ci].paragraphs:
+                for r in p.runs:
+                    r.font.size = Pt(8.5)
+
+    _add_sec_heading(f"3. Critical Bottlenecks & Overdue Deliverables ({len(red_issues)})")
+    if red_issues:
+        _add_callout(
+            f"📌 ATTENTION: {len(red_issues)} task(s) are currently flagged Red (overdue or conflicting). Immediate resolution is required during stand-up.",
+            "FEF2F2",
+        )
+        rtbl = doc.add_table(rows=1, cols=6)
+        _style_table(rtbl, ["Issue Key", "Task Summary", "Lead Owner", "Due Date", "Status", "What was decided in the meeting?"])
+        for idx, ri in enumerate(red_issues[:20]):
+            row = rtbl.add_row().cells
+            vals = [ri["key"], ri["summary"], ri["owner_name"], _fmt_dmy(ri.get("due_date")), ri["status"], ""]
+            for ci, val in enumerate(vals):
+                row[ci].text = val
+                if idx % 2 == 1:
+                    _shade_cell(row[ci], "F8FAFC")
+                for p in row[ci].paragraphs:
+                    for r in p.runs:
+                        r.font.size = Pt(8.5)
     else:
-        for ri in red_issues[:25]:
-            doc.add_paragraph(
-                f"{ri['key']} — {ri['summary']} (Due: {ri.get('due_date') or 'None'} | Owner: {ri['owner_name']} | Status: {ri['status']})",
-                style="List Bullet",
-            )
+        doc.add_paragraph("Zero Red risks or overdue deliverables detected across the project.")
 
-    doc.add_heading("4. Owner-by-Owner Stand-Up Agenda & Accountability", level=1)
+    _add_sec_heading("4. Owner-by-Owner Stand-Up Agenda & Discussion Items")
     for o in snap.get("owners", []):
         if o["total"] == 0:
             continue
-        p_own = doc.add_paragraph()
-        r_own = p_own.add_run(f"{o['name']} ({o['role']})")
-        r_own.bold = True
-        doc.add_paragraph(
-            f"Total: {o['total']} tasks | Done: {o['done']} | Wave 1: {o['wave1']} | Wave 2: {o['wave2']} | Overdue: {o['overdue']}",
-            style="List Bullet",
-        )
+        po = doc.add_paragraph()
+        po.paragraph_format.space_before = Pt(8)
+        ro = po.add_run(f"{o['name']} ({o['role']}) — {o['total']} Tasks | {o['done']} Done | {o['overdue']} Overdue")
+        ro.bold = True
+        ro.font.size = Pt(11.5)
+        ro.font.color.rgb = TEAL
+
         owner_active = [
             i for i in snap["issues"]
-            if i["owner_name"] == o["name"] and i["status"] != "Done" and i["issuetype"] not in ("Epic", "Sub-task")
-        ][:4]
+            if i["owner_name"] == o["name"] and i["status"] != "Done" and i.get("issuetype") not in ("Epic", "Sub-task")
+        ][:5]
         for oa in owner_active:
-            doc.add_paragraph(
-                f"[{oa['key']}] {oa['summary']} (Due: {oa.get('due_date') or 'TBD'} | {oa['status']})",
-                style="List Bullet",
-            )
+            pb = doc.add_paragraph(style="List Bullet")
+            rb = pb.add_run(f"[{oa['key']}] {oa['summary']} (Due: {_fmt_dmy(oa.get('due_date'))} | {oa['status']})")
+            rb.font.size = Pt(9.5)
+            rb.font.color.rgb = NAVY
 
     buf = io.BytesIO()
     doc.save(buf)
@@ -749,5 +851,5 @@ def generate_report(project_id: str, req: ReportRequest):
     return StreamingResponse(
         buf,
         media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        headers={"Content-Disposition": f'attachment; filename="{snap["project_code"]}_Standup_and_Health_Report_{today_str}.docx"'},
+        headers={"Content-Disposition": f'attachment; filename="{snap["project_code"]}_Standup_and_Health_Report_{today_dmy}.docx"'},
     )
