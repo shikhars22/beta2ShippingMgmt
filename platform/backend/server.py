@@ -124,7 +124,11 @@ def classify_task_rgb(issue: dict[str, Any], has_red_link: bool, today_iso: str)
     return "green"
 
 
-def build_snapshot_from_live(project: dict[str, Any]) -> dict[str, Any]:
+def get_raw_cache_path(project_id: str) -> Path:
+    return CACHE_DIR / f"{project_id}_raw.json"
+
+
+def build_snapshot_from_live(project: dict[str, Any], force_full: bool = False) -> dict[str, Any]:
     jira_token = get_jira_token()
     if not jira_token:
         raise HTTPException(status_code=400, detail="JIRA_API_TOKEN not configured")
@@ -134,17 +138,34 @@ def build_snapshot_from_live(project: dict[str, Any]) -> dict[str, Any]:
     cf = project["custom_fields"]
     today_iso = datetime.now(timezone.utc).strftime("%Y-%m-%d")
 
+    raw_cache_path = get_raw_cache_path(project["id"])
+    cached_raw: dict[str, Any] = {}
+    last_sync_jql = None
+    if not force_full and raw_cache_path.exists():
+        try:
+            rc = json.loads(raw_cache_path.read_text(encoding="utf-8"))
+            cached_raw = rc.get("issues", {})
+            last_sync_jql = rc.get("last_sync_jql")
+        except Exception:
+            cached_raw = {}
+
+    jql_query = f"project = {project['jira_project_key']} ORDER BY key ASC"
+    if last_sync_jql and cached_raw and not force_full:
+        jql_query = f'project = {project["jira_project_key"]} AND updated >= "{last_sync_jql}" ORDER BY updated DESC'
+
     limits = httpx.Limits(max_keepalive_connections=0)
-    raw_issues: list[dict[str, Any]] = []
+    fetched_issues: list[dict[str, Any]] = []
     with httpx.Client(base_url=jira_url, auth=jira_auth, timeout=30.0, limits=limits) as jclient:
         next_token = None
         while True:
             payload: dict[str, Any] = {
-                "jql": f"project = {project['jira_project_key']} ORDER BY key ASC",
+                "jql": jql_query,
                 "maxResults": 100,
                 "fields": [
                     "summary",
                     "status",
+                    "priority",
+                    "customfield_10021",
                     "duedate",
                     cf["start_date"],
                     cf["assigned_to"],
@@ -164,10 +185,20 @@ def build_snapshot_from_live(project: dict[str, Any]) -> dict[str, Any]:
             if res.status_code != 200:
                 raise HTTPException(status_code=502, detail=f"Jira API error: {res.text[:300]}")
             data = res.json()
-            raw_issues.extend(data.get("issues", []))
+            fetched_issues.extend(data.get("issues", []))
             next_token = data.get("nextPageToken")
             if not next_token:
                 break
+
+    for item in fetched_issues:
+        cached_raw[item["key"]] = item
+
+    new_sync_jql = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M")
+    raw_cache_path.write_text(
+        json.dumps({"last_sync_jql": new_sync_jql, "delta_fetched": len(fetched_issues), "issues": cached_raw}),
+        encoding="utf-8",
+    )
+    raw_issues = list(cached_raw.values())
 
     # Fetch Planner tasks if plan configured
     planner_tasks: list[dict[str, Any]] = []
@@ -208,10 +239,14 @@ def build_snapshot_from_live(project: dict[str, Any]) -> dict[str, Any]:
         wave = "Shared" if ("Wave1" in labels and "Wave2" in labels) else ("Wave 1" if "Wave1" in labels else ("Wave 2" if "Wave2" in labels else "General"))
 
         comments_list = (f.get("comment") or {}).get("comments", [])
+        flagged_val = f.get("customfield_10021")
+        is_flagged = bool(flagged_val) if isinstance(flagged_val, list) else bool(flagged_val)
         issues_map[key] = {
             "key": key,
             "summary": f.get("summary", ""),
             "status": (f.get("status") or {}).get("name", "To Do"),
+            "priority": (f.get("priority") or {}).get("name", "Medium"),
+            "flagged": is_flagged,
             "issuetype": (f.get("issuetype") or {}).get("name", "Task"),
             "parent_key": (f.get("parent") or {}).get("key"),
             "start_date": f.get(cf["start_date"]),
@@ -488,9 +523,9 @@ def get_snapshot(project_id: str):
 
 
 @app.post("/api/projects/{project_id}/refresh")
-def refresh_snapshot(project_id: str):
+def refresh_snapshot(project_id: str, full: bool = False):
     project = get_project_config(project_id)
-    return build_snapshot_from_live(project)
+    return build_snapshot_from_live(project, force_full=full)
 
 
 @app.get("/api/projects/{project_id}/sync-diff")
@@ -501,10 +536,18 @@ def get_sync_diff(project_id: str):
     else:
         snap = json.loads(cp.read_text(encoding="utf-8"))
 
+    checklist_file = BASE_DIR / "config" / "planner_checklist_map.json"
+    checklist_keys: set[str] = set()
+    if checklist_file.exists():
+        try:
+            checklist_keys = set(json.loads(checklist_file.read_text(encoding="utf-8")).keys())
+        except Exception:
+            pass
+
     planner_titles = {pt["title"].strip().lower() for pt in snap.get("planner_tasks", [])}
     missing_not_done = []
     for iss in snap.get("issues", []):
-        if iss["issuetype"] in ("Epic", "Sub-task") or iss["status"] == "Done":
+        if iss["issuetype"] in ("Epic", "Sub-task") or iss["status"] == "Done" or iss["key"] in checklist_keys:
             continue
         if not iss.get("planner_start") and not iss.get("planner_due"):
             # Heuristic check if title not in planner

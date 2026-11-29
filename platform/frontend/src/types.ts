@@ -31,6 +31,8 @@ export interface IssueItem {
   key: string;
   summary: string;
   status: string;
+  priority?: string;
+  flagged?: boolean;
   issuetype: string;
   parent_key: string | null;
   start_date: string | null;

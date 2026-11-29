@@ -6,9 +6,11 @@ import {
   ChevronDown,
   ChevronRight,
   Clock,
+  ExternalLink,
   FileText,
   HelpCircle,
   Layers,
+  Maximize2,
   Moon,
   RefreshCw,
   ShieldCheck,
@@ -17,9 +19,12 @@ import {
 } from 'lucide-react';
 import { AetherLogo } from './components/AetherLogo';
 import { GanttTimeline } from './components/GanttTimeline';
+import { GateDetailModal } from './components/GateDetailModal';
 import { ProjectDropdown } from './components/ProjectDropdown';
 import { ReportModal } from './components/ReportModal';
 import { ShortcutsModal } from './components/ShortcutsModal';
+
+const JIRA_BROWSE = 'https://aether-semiconductors.atlassian.net/browse/';
 import { GateItem, ProjectSnapshot, ProjectSummary, SyncDiff, ViewMode } from './types';
 
 type SectionKey = 'kpis' | 'gates' | 'gantt' | 'triage' | 'owners';
@@ -69,6 +74,7 @@ export default function App() {
 
   const [reportOpen, setReportOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [selectedGateModal, setSelectedGateModal] = useState<GateItem | null>(null);
 
   const [collapsed, setCollapsed] = useState<Record<SectionKey, boolean>>({
     kpis: false,
@@ -548,18 +554,28 @@ export default function App() {
                             return (
                               <div
                                 key={g.key}
-                                onClick={() =>
-                                  setActiveGateFilter(isActive ? null : { key: g.key, feederKeys: g.feeder_keys || [] })
-                                }
+                                onClick={() => setSelectedGateModal(g)}
                                 className={`p-3 rounded-xl bg-[var(--surface)] border border-[var(--border-hairline)] cursor-pointer transition ${
                                   isActive ? 'ring-2 ring-[var(--status-blue)]' : 'hover:opacity-90'
                                 }`}
                               >
                                 <div className="flex items-center justify-between gap-1">
-                                  <span className="font-mono text-[11px] font-bold">{g.key}</span>
-                                  <span className="px-1.5 py-0.5 text-[9px] font-semibold rounded bg-[var(--surface-subtle)]">
-                                    {g.wave}
-                                  </span>
+                                  <a
+                                    href={`${JIRA_BROWSE}${g.key}`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    onClick={(e) => e.stopPropagation()}
+                                    className="inline-flex items-center gap-0.5 font-mono text-[11px] font-bold text-[var(--status-blue)] hover:underline"
+                                  >
+                                    {g.key}
+                                    <ExternalLink className="w-2.5 h-2.5" />
+                                  </a>
+                                  <div className="flex items-center gap-1">
+                                    <span className="px-1.5 py-0.5 text-[9px] font-semibold rounded bg-[var(--surface-subtle)]">
+                                      {g.wave}
+                                    </span>
+                                    <Maximize2 className="w-3 h-3 text-[var(--ink-muted)]" />
+                                  </div>
                                 </div>
 
                                 <div className="mt-2.5">
@@ -652,7 +668,15 @@ export default function App() {
                         redIssues.map((ri) => (
                           <div key={ri.key} className="py-2.5 flex items-start justify-between gap-3 text-xs">
                             <div>
-                              <span className="font-mono font-bold text-[var(--status-red)]">{ri.key}</span>{' '}
+                              <a
+                                href={`${JIRA_BROWSE}${ri.key}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-0.5 font-mono font-bold text-[var(--status-red)] hover:underline"
+                              >
+                                {ri.key}
+                                <ExternalLink className="w-2.5 h-2.5" />
+                              </a>{' '}
                               <span className="font-medium">{ri.summary}</span>
                               <p className="text-[11px] text-[var(--ink-muted)] mt-0.5">
                                 Owner: {ri.owner_name} &bull; Status: {ri.status}
@@ -765,6 +789,12 @@ export default function App() {
 
       <ReportModal open={reportOpen} onClose={() => setReportOpen(false)} projectId={activeProjectId} viewMode={viewMode} />
       <ShortcutsModal isOpen={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
+      <GateDetailModal
+        gate={selectedGateModal}
+        issues={snapshot?.issues || []}
+        onClose={() => setSelectedGateModal(null)}
+        onFilterGantt={(g) => setActiveGateFilter({ key: g.key, feederKeys: g.feeder_keys || [] })}
+      />
     </div>
   );
 }

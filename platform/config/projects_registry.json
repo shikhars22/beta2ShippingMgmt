@@ -87,6 +87,12 @@
           "email": "Abhinav.ranjan@aethersemiconductors.com",
           "aad_id": "807c96cc-8e00-404f-8b4f-64c41767c47e",
           "role": "Supply Chain & Shipping Lead"
+        },
+        {
+          "name": "Soumyajyoti Dey",
+          "email": "soumyajyoti.dey@aethersemiconductors.com",
+          "aad_id": "322eb233-6d6e-4e71-8185-4ba690bc80d6",
+          "role": "Modelling Engineer"
         }
       ],
       "gates": [

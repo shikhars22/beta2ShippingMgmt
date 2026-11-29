@@ -1,0 +1,202 @@
+{
+  "B2S-59": {
+    "parent_gate": "B2S-23",
+    "summary": "Figure out the number of processes to be documented as well. ",
+    "tracked_in_planner_checklist": true
+  },
+  "B2S-83": {
+    "parent_gate": "B2S-69",
+    "summary": "[B2S-69 Check 1] Verify changed/unchanged BOM columns 100% populated",
+    "tracked_in_planner_checklist": true
+  },
+  "B2S-84": {
+    "parent_gate": "B2S-69",
+    "summary": "[B2S-69 Check 2] Confirm Wave 1 CAD & assembly drawings frozen with zero open ECOs",
+    "tracked_in_planner_checklist": true
+  },
+  "B2S-85": {
+    "parent_gate": "B2S-69",
+    "summary": "[B2S-69 Check 3] Record formal Engineering Readiness sign-off",
+    "tracked_in_planner_checklist": true
+  },
+  "B2S-86": {
+    "parent_gate": "B2S-40",
+    "summary": "[B2S-40 Check 1] Review all Wave 2 customer engineering drawing redlines with Rajneesh",
+    "tracked_in_planner_checklist": true
+  },
+  "B2S-87": {
+    "parent_gate": "B2S-40",
+    "summary": "[B2S-40 Check 2] Approve revised tolerances and helium line assembly updates",
+    "tracked_in_planner_checklist": true
+  },
+  "B2S-88": {
+    "parent_gate": "B2S-40",
+    "summary": "[B2S-40 Check 3] Lock Wave 2 custom BOM for Dec 23 PO release",
+    "tracked_in_planner_checklist": true
+  },
+  "B2S-89": {
+    "parent_gate": "B2S-70",
+    "summary": "[B2S-70 Check 1] Confirm all Wave 1 (<= 1.5 mo) POs issued and acknowledged by vendors",
+    "tracked_in_planner_checklist": true
+  },
+  "B2S-90": {
+    "parent_gate": "B2S-70",
+    "summary": "[B2S-70 Check 2] Confirm long-lead (> 1.5 mo, no design change) POs placed",
+    "tracked_in_planner_checklist": true
+  },
+  "B2S-91": {
+    "parent_gate": "B2S-70",
+    "summary": "[B2S-70 Check 3] Lock consolidated procurement tracker & delivery ETAs",
+    "tracked_in_planner_checklist": true
+  },
+  "B2S-92": {
+    "parent_gate": "B2S-77",
+    "summary": "[B2S-77 Check 1] Issue RFQs and place POs for all Wave 2 customer-modified parts",
+    "tracked_in_planner_checklist": true
+  },
+  "B2S-93": {
+    "parent_gate": "B2S-77",
+    "summary": "[B2S-77 Check 2] Confirm vendor fabrication & delivery schedule before Jan 14",
+    "tracked_in_planner_checklist": true
+  },
+  "B2S-94": {
+    "parent_gate": "B2S-77",
+    "summary": "[B2S-77 Check 3] Verify incoming inspection readiness for Wave 2 deliveries",
+    "tracked_in_planner_checklist": true
+  },
+  "B2S-95": {
+    "parent_gate": "B2S-71",
+    "summary": "[B2S-71 Check 1] Verify cleanroom HEPA filtration & air-change certification",
+    "tracked_in_planner_checklist": true
+  },
+  "B2S-96": {
+    "parent_gate": "B2S-71",
+    "summary": "[B2S-71 Check 2] Validate ISO particle count & ESD flooring compliance",
+    "tracked_in_planner_checklist": true
+  },
+  "B2S-97": {
+    "parent_gate": "B2S-71",
+    "summary": "[B2S-71 Check 3] Approve facility operational readiness for precision cleaning",
+    "tracked_in_planner_checklist": true
+  },
+  "B2S-98": {
+    "parent_gate": "B2S-72",
+    "summary": "[B2S-72 Check 1] Complete inward QC & dimensional check on Wave 1 parts",
+    "tracked_in_planner_checklist": true
+  },
+  "B2S-99": {
+    "parent_gate": "B2S-72",
+    "summary": "[B2S-72 Check 2] Segregate and bin-kit 100% Wave 1 parts in cleanroom racks",
+    "tracked_in_planner_checklist": true
+  },
+  "B2S-100": {
+    "parent_gate": "B2S-72",
+    "summary": "[B2S-72 Check 3] Clear Wave 1 kits for ultrasonic cleaning entry",
+    "tracked_in_planner_checklist": true
+  },
+  "B2S-101": {
+    "parent_gate": "B2S-78",
+    "summary": "[B2S-78 Check 1] Complete inward QC on arriving Wave 2 custom & long-lead parts",
+    "tracked_in_planner_checklist": true
+  },
+  "B2S-102": {
+    "parent_gate": "B2S-78",
+    "summary": "[B2S-78 Check 2] Perform ultrasonic cleaning & particle scan per spec",
+    "tracked_in_planner_checklist": true
+  },
+  "B2S-103": {
+    "parent_gate": "B2S-78",
+    "summary": "[B2S-78 Check 3] Double-bag and nitrogen-purge Wave 2 parts for Gate 5B",
+    "tracked_in_planner_checklist": true
+  },
+  "B2S-104": {
+    "parent_gate": "B2S-73",
+    "summary": "[B2S-73 Check 1] Verify ultrasonic cleaning logs & tape/particle scan pass",
+    "tracked_in_planner_checklist": true
+  },
+  "B2S-105": {
+    "parent_gate": "B2S-73",
+    "summary": "[B2S-73 Check 2] Confirm double PE vacuum bagging & nitrogen purge integrity",
+    "tracked_in_planner_checklist": true
+  },
+  "B2S-106": {
+    "parent_gate": "B2S-73",
+    "summary": "[B2S-73 Check 3] Sign off Wave 1 cleanliness release for packaging",
+    "tracked_in_planner_checklist": true
+  },
+  "B2S-107": {
+    "parent_gate": "B2S-79",
+    "summary": "[B2S-79 Check 1] Verify Wave 2 custom parts ultrasonic cleanliness pass",
+    "tracked_in_planner_checklist": true
+  },
+  "B2S-108": {
+    "parent_gate": "B2S-79",
+    "summary": "[B2S-79 Check 2] Confirm double-bagging & integration readiness with Wave 2 kits",
+    "tracked_in_planner_checklist": true
+  },
+  "B2S-109": {
+    "parent_gate": "B2S-79",
+    "summary": "[B2S-79 Check 3] Sign off Wave 2 cleanliness release for final crating",
+    "tracked_in_planner_checklist": true
+  },
+  "B2S-110": {
+    "parent_gate": "B2S-74",
+    "summary": "[B2S-74 Check 1] Cross-verify 100% packed Wave 1 items against packing list",
+    "tracked_in_planner_checklist": true
+  },
+  "B2S-111": {
+    "parent_gate": "B2S-74",
+    "summary": "[B2S-74 Check 2] Verify 900 GSM box labeling, gross/tare weights & ShockWatch",
+    "tracked_in_planner_checklist": true
+  },
+  "B2S-112": {
+    "parent_gate": "B2S-74",
+    "summary": "[B2S-74 Check 3] Approve Wave 1 Pre-Shipment Inspection (PSI) & manifest",
+    "tracked_in_planner_checklist": true
+  },
+  "B2S-113": {
+    "parent_gate": "B2S-81",
+    "summary": "[B2S-81 Check 1] Cross-verify Wave 2 custom crates against master packing list",
+    "tracked_in_planner_checklist": true
+  },
+  "B2S-114": {
+    "parent_gate": "B2S-81",
+    "summary": "[B2S-81 Check 2] Verify final ShockWatch/TiltWatch & export/customs paperwork",
+    "tracked_in_planner_checklist": true
+  },
+  "B2S-115": {
+    "parent_gate": "B2S-81",
+    "summary": "[B2S-81 Check 3] Sign off Final Pre-Shipment Inspection (PSI) & closeout",
+    "tracked_in_planner_checklist": true
+  },
+  "B2S-116": {
+    "parent_gate": "B2S-75",
+    "summary": "[B2S-75 Check 1] Confirm carrier booking & pickup schedule for Wave 1 crates",
+    "tracked_in_planner_checklist": true
+  },
+  "B2S-117": {
+    "parent_gate": "B2S-75",
+    "summary": "[B2S-75 Check 2] Verify shipping manifests & customer pre-alert sent",
+    "tracked_in_planner_checklist": true
+  },
+  "B2S-118": {
+    "parent_gate": "B2S-75",
+    "summary": "[B2S-75 Check 3] Authorize Wave 1 physical dispatch release",
+    "tracked_in_planner_checklist": true
+  },
+  "B2S-119": {
+    "parent_gate": "B2S-82",
+    "summary": "[B2S-82 Check 1] Confirm carrier handover for Wave 2 final custom crates",
+    "tracked_in_planner_checklist": true
+  },
+  "B2S-120": {
+    "parent_gate": "B2S-82",
+    "summary": "[B2S-82 Check 2] Distribute AWB / tracking & final delivery dossier",
+    "tracked_in_planner_checklist": true
+  },
+  "B2S-121": {
+    "parent_gate": "B2S-82",
+    "summary": "[B2S-82 Check 3] Sign off Beta 2 Shipping Milestone project closeout",
+    "tracked_in_planner_checklist": true
+  }
+}
