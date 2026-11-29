@@ -326,6 +326,29 @@ def build_snapshot_from_live(project: dict[str, Any], force_full: bool = False) 
             if in_iss and in_iss["key"] in issues_map:
                 inward_preds[key].add(in_iss["key"])
 
+    # Load explicit Jira <-> Planner mappings (standalone tasks & gate checklist items)
+    jp_map_file = BASE_DIR / "config" / "jira_planner_map.json"
+    jp_map: dict[str, Any] = {}
+    if jp_map_file.exists():
+        try:
+            jp_map = json.loads(jp_map_file.read_text(encoding="utf-8"))
+        except Exception:
+            jp_map = {}
+
+    chk_map_file = BASE_DIR / "config" / "planner_checklist_map.json"
+    chk_keys: set[str] = set()
+    if chk_map_file.exists():
+        try:
+            chk_keys = set(json.loads(chk_map_file.read_text(encoding="utf-8")).keys())
+        except Exception:
+            chk_keys = set()
+
+    planner_by_lower = {
+        (pt.get("title") or "").strip().lower(): pt["id"]
+        for pt in planner_tasks
+        if pt.get("id") and pt.get("title")
+    }
+
     # Finalize RGB classification & clean raw issuelinks
     issues_list: list[dict[str, Any]] = []
     rgb_counts = {"red": 0, "green": 0, "blue": 0}
@@ -336,6 +359,11 @@ def build_snapshot_from_live(project: dict[str, Any], force_full: bool = False) 
         iss.pop("issuelinks", None)
         rgb = classify_task_rgb(iss, key in red_keys, today_iso)
         iss["rgb"] = rgb
+        iss["is_planner_checklist"] = key in chk_keys
+        mapped_pid = (jp_map.get(key) or {}).get("planner_id")
+        if not mapped_pid:
+            mapped_pid = planner_by_lower.get((iss.get("summary") or "").strip().lower())
+        iss["planner_task_id"] = mapped_pid
         if iss["issuetype"] not in ("Epic", "Sub-task"):
             core_issue_count += 1
             rgb_counts[rgb] += 1
@@ -560,10 +588,18 @@ def get_sync_diff(project_id: str):
         except Exception:
             pass
 
+    jp_map_file = BASE_DIR / "config" / "jira_planner_map.json"
+    jp_keys: set[str] = set()
+    if jp_map_file.exists():
+        try:
+            jp_keys = set(json.loads(jp_map_file.read_text(encoding="utf-8")).keys())
+        except Exception:
+            pass
+
     planner_titles = {pt["title"].strip().lower() for pt in snap.get("planner_tasks", [])}
     missing_not_done = []
     for iss in snap.get("issues", []):
-        if iss["issuetype"] in ("Epic", "Sub-task") or iss["status"] == "Done" or iss["key"] in checklist_keys:
+        if iss["issuetype"] in ("Epic", "Sub-task") or iss["status"] == "Done" or iss["key"] in checklist_keys or iss["key"] in jp_keys or iss.get("planner_task_id"):
             continue
         if not iss.get("planner_start") and not iss.get("planner_due"):
             # Heuristic check if title not in planner

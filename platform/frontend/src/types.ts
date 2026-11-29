@@ -47,6 +47,8 @@ export interface IssueItem {
   is_gate: boolean;
   comments_count: number;
   rgb: RGBColor;
+  planner_task_id?: string | null;
+  is_planner_checklist?: boolean;
 }
 
 export interface OwnerStat {

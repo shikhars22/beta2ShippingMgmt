@@ -17,6 +17,19 @@ export const ReportModal: React.FC<ReportModalProps> = ({ open, onClose, project
 
   React.useEffect(() => {
     if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [open, onClose]);
+
+  React.useEffect(() => {
+    if (!open) return;
     setLoading(true);
     fetch(`/api/projects/${projectId}/report`, {
       method: 'POST',

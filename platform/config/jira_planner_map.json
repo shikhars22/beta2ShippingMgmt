@@ -1,0 +1,307 @@
+{
+  "B2S-6": {
+    "planner_id": "PLt5mLmpKkK97f3F-7nwFOEACeN2",
+    "planner_title": "Follow up on Paradise Enterprise payment & negotiate order quantity",
+    "jira_summary": "Follow up on Paradise Enterprise payment & negotiate order quantity"
+  },
+  "B2S-7": {
+    "planner_id": "XgldfaNNa0K4nzQKBZIvO-EACYzj",
+    "planner_title": "Review Devatade Tarun's cleaning spec & vacuum packing proposal",
+    "jira_summary": "Review Devatade Tarun's cleaning spec & vacuum packing proposal"
+  },
+  "B2S-8": {
+    "planner_id": "d_uois5v10urW6H7ZVfrwOEACZTx",
+    "planner_title": "Determine inventory space, storage racks, and packaging location",
+    "jira_summary": "Determine inventory space, storage racks, and packaging location"
+  },
+  "B2S-9": {
+    "planner_id": "Kro3cIlY40-xXvLPjrXOD-EAHKd1",
+    "planner_title": "Initiate supplier quotes and talks for unchanged & affected parts",
+    "jira_summary": "Initiate supplier quotes and talks for unchanged parts"
+  },
+  "B2S-10": {
+    "planner_id": "Cln0oWj7HUWgAxydKQjAS-EAEHdu",
+    "planner_title": "Prepare full consolidated procurement list",
+    "jira_summary": "Prepare full consolidated procurement list"
+  },
+  "B2S-11": {
+    "planner_id": "9kDWTTIp8E2UxK_22EB_o-EAA2Tt",
+    "planner_title": "Evaluate rework of Beta 1 parts vs new procurement with Shashikant",
+    "jira_summary": "Evaluate rework of Beta 1 parts vs new procurement with Shashikant"
+  },
+  "B2S-12": {
+    "planner_id": "HNbEWDNJKUKiNS-bxLfkuuEAGDMu",
+    "planner_title": "Align internally on helium line assembly change for Beta 2",
+    "jira_summary": "Align internally on helium line assembly change for Beta 2"
+  },
+  "B2S-13": {
+    "planner_id": "O29FyZ3QI0Kh0daHUjp6G-EABSSx",
+    "planner_title": "Update design documents for the 7 Beta 2 changes",
+    "jira_summary": "Update CAD for rest of the Beta 2 changes"
+  },
+  "B2S-14": {
+    "planner_id": "zNi4-dNllESwvC1FiXmghOEAGyTw",
+    "planner_title": "Finalize cleaning specification following review & sign-off",
+    "jira_summary": "Finalize cleaning specification following review & sign-off"
+  },
+  "B2S-15": {
+    "planner_id": "NLLqpqDIzU-AXVOwl-Z5jOEAHDrw",
+    "planner_title": "Share cleaning materials & quantity required with Vimalan Francis",
+    "jira_summary": "Share cleaning materials & quantity required with Vimalan"
+  },
+  "B2S-16": {
+    "planner_id": "CMOfpOqGqkSiAqHCJ9LWCOEAEK9p",
+    "planner_title": "Share first draft of cleaning spec & part classification with Rajneesh Kumar",
+    "jira_summary": "Share first draft of cleaning spec & part classification with Rajneesh Kumar"
+  },
+  "B2S-17": {
+    "planner_id": "ut1k4_Dsokq9sEleiRX27eEACYNP",
+    "planner_title": "Cross-verify packed plasma system items - W1",
+    "jira_summary": "Cross-verify packed Wave 1 plasma system items against packing list - W1"
+  },
+  "B2S-18": {
+    "planner_id": "Bg-Ul3Ou_EGLCOH_VGnbD-EACfqh",
+    "planner_title": "Identify resource for packaging, labeling, boxing, and strapping",
+    "jira_summary": "Identify resource for physical packaging"
+  },
+  "B2S-19": {
+    "planner_id": "s4QCOQe_5U-nd7PwB4KyrOEAH2Mm",
+    "planner_title": "Finalize full per-assembly packaging PPT",
+    "jira_summary": "Finalize full per-assembly packaging PPT"
+  },
+  "B2S-20": {
+    "planner_id": "AmJZS2Kdwkuiz9HtJM2OIuEAD1QH",
+    "planner_title": "Share packaging purchase & equipment needs with Vimalan Francis",
+    "jira_summary": "Share packaging purchase & equipment needs with Vimalan"
+  },
+  "B2S-23": {
+    "planner_id": "1eAtfenB_UGdnKVDsmlqPuEABf4u",
+    "planner_title": "Document the packing process for each category of parts",
+    "jira_summary": "Document the packing process for each category of parts"
+  },
+  "B2S-25": {
+    "planner_id": "kimkJ0GxsECWPi5h7XiTReEACi_1",
+    "planner_title": "Figure out the part numbering to be displayed on those boxes.",
+    "jira_summary": "Define part numbering displayed on shipping boxes"
+  },
+  "B2S-26": {
+    "planner_id": "HDkwKPp98EyXi-bR5DRsE-EAAswA",
+    "planner_title": "Figure out the labeling for those outer boxes.",
+    "jira_summary": "Design labeling for outer shipping boxes"
+  },
+  "B2S-27": {
+    "planner_id": "kz8pCtMC3UG474-dhmNgLeEAAWAC",
+    "planner_title": "Figure out the outer boxes' dimensions, material, etc.",
+    "jira_summary": "Specify outer boxes dimensions, material, and construction"
+  },
+  "B2S-28": {
+    "planner_id": "2WQ_-cbubUKDwZSgIXud0OEABKn8",
+    "planner_title": "Figure out and develop custom foam packaging for all parts that are going to be shipped.",
+    "jira_summary": "Develop custom foam packaging for all parts to be shipped"
+  },
+  "B2S-30": {
+    "planner_id": "xvvCHFdDkke2WuutZ6rGVeEABeV6",
+    "planner_title": "Segregate parts based on how to ship",
+    "jira_summary": "Segregate parts based on how to ship"
+  },
+  "B2S-32": {
+    "planner_id": "vsjmznz5nkOfoH_ZDgv_yOEAGr9E",
+    "planner_title": "Develop a spec sheet of cleaning for each category",
+    "jira_summary": "Develop spec sheet of cleaning for each category"
+  },
+  "B2S-34": {
+    "planner_id": "GTF3tSyuP0SwBGtGFhhZJOEAG4Ur",
+    "planner_title": "Establish inventory management system for incoming parts",
+    "jira_summary": "Establish inventory management system for incoming parts"
+  },
+  "B2S-36": {
+    "planner_id": "4jO0GvAMAEG_eNK440i4KuEAF7O-",
+    "planner_title": "Order raw material for packaging",
+    "jira_summary": "Order raw material for packaging"
+  },
+  "B2S-37": {
+    "planner_id": "gK9D3hxxBESZLgwoyP4gxuEAAyi7",
+    "planner_title": "Order parts that are available.",
+    "jira_summary": "Order available parts"
+  },
+  "B2S-38": {
+    "planner_id": "uBib9hMwXUOOJgvtqePJDuEABgR9",
+    "planner_title": "Check for suppliers if rework is required",
+    "jira_summary": "Check for suppliers if rework is required"
+  },
+  "B2S-39": {
+    "planner_id": "e-afOrTRTEeTf9uY5U6WKuEACFf9",
+    "planner_title": "Identify common and usable parts between Beta 1 and Beta 2",
+    "jira_summary": "Identify common and usable parts between Beta 1 and Beta 2"
+  },
+  "B2S-40": {
+    "planner_id": "lUwI6GV26ESfWd645pTO_-EAC-nL",
+    "planner_title": "Review engg. changes with Rajneesh - W2",
+    "jira_summary": "Review Wave 2 customer engineering changes with Rajneesh - W2"
+  },
+  "B2S-41": {
+    "planner_id": "FH7-CyG9M02yq-_FBYvdWuEAE9rC",
+    "planner_title": "Implement the changes in the drawings. - W2",
+    "jira_summary": "Implement engineering changes in drawings for Wave 2 custom parts - W2"
+  },
+  "B2S-43": {
+    "planner_id": "ewAdDtXhbESYwSwFa-GXAOEADxlD",
+    "planner_title": "Add and fill changed/unchanged column in full BOM",
+    "jira_summary": "Add and fill changed/unchanged column in full BOM"
+  },
+  "B2S-44": {
+    "planner_id": "Qe0WfK6A-EC3FHC_k-kc8OEAF22c",
+    "planner_title": "Share assembly instructions for showerhead, ESC, and COWL with Kunwar",
+    "jira_summary": "Share assembly instructions for showerhead, ESC, and COWL with Kunwar"
+  },
+  "B2S-47": {
+    "planner_id": "vVegY_EeiEuo-jU3p6DcNeEAFjrb",
+    "planner_title": "Obtain MEP layouts from QuarkCity for conference and lab rooms",
+    "jira_summary": "Obtain MEP layouts from QuarkCity for conference and lab rooms"
+  },
+  "B2S-49": {
+    "planner_id": "Mi_LbcOZTUmykE-ryyzSUOEABuHt",
+    "planner_title": "Shortlist cleanroom vendors and share preliminary room drawings",
+    "jira_summary": "Shortlist cleanroom vendors and share preliminary room drawings"
+  },
+  "B2S-50": {
+    "planner_id": "ynt6GOLsLEeuxpeah2Kv_uEAHX9J",
+    "planner_title": "Finalize & document clean room process from vendors",
+    "jira_summary": "Finalize & document clean room process from vendors"
+  },
+  "B2S-51": {
+    "planner_id": "0xii9tZIhkKQRKeKGKpfAeEAAFTI",
+    "planner_title": "Prepare technical compliance dossier answering QuarkCity building queries",
+    "jira_summary": "Prepare technical compliance dossier answering QuarkCity building queries"
+  },
+  "B2S-52": {
+    "planner_id": "BmExGWImiEWPQe2r01foluEAHpZw",
+    "planner_title": "Submit dossier to QuarkCity and secure building modification approval",
+    "jira_summary": "Submit dossier to QuarkCity and secure building modification approval"
+  },
+  "B2S-53": {
+    "planner_id": "4rT7v9kbekuXST2Ja4qTPeEAFSq3",
+    "planner_title": "Evaluate vendor commercial proposals and finalize cleanroom contractor",
+    "jira_summary": "Evaluate vendor commercial proposals and finalize cleanroom contractor"
+  },
+  "B2S-54": {
+    "planner_id": "AhP0_Txz9Ee1LiI-n1Udy-EAAgw9",
+    "planner_title": "Commence physical site preparation and cleanroom construction in office",
+    "jira_summary": "Complete physical site preparation and cleanroom construction in office"
+  },
+  "B2S-57": {
+    "planner_id": "QDkMGrHmF0eG_LVn3JGybOEAHtDR",
+    "planner_title": "Clean and bag Wave 1 parts (No Changes, Lead Time <= 1.5 Mo) - W1",
+    "jira_summary": "Clean and bag Wave 1 parts (No Changes, Lead Time <= 1.5 Mo) - W1"
+  },
+  "B2S-58": {
+    "planner_id": "vYGmIecCbEu-2J767YL6iOEAAqWN",
+    "planner_title": "Package Wave 1 assemblies into modules and shipping boxes - W1",
+    "jira_summary": "Package Wave 1 assemblies into modules and shipping boxes - W1"
+  },
+  "B2S-60": {
+    "planner_id": "barTLPb0gkah2m79-q8W3OEAHWmx",
+    "planner_title": "Procure Wave 1 parts (No Changes, Lead Time <= 1.5 Mo) - W1",
+    "jira_summary": "Procure Wave 1 parts (No Changes, Lead Time <= 1.5 Mo) - W1"
+  },
+  "B2S-62": {
+    "planner_id": "9RLw_IPEsEe9rngSqyERLuEAGH-8",
+    "planner_title": "Rectify hardware issues (Laptop) for Abhijit",
+    "jira_summary": "Rectify hardware issues (Laptop) for Abhijit"
+  },
+  "B2S-64": {
+    "planner_id": "lw_ZtycDn0aXy2UhvKou0uEABljr",
+    "planner_title": "Develop the process for shipping",
+    "jira_summary": "Develop the process for shipping"
+  },
+  "B2S-65": {
+    "planner_id": "Iz3k47MgaE2JI4kACf4Z1uEABMM_",
+    "planner_title": "Ship finalized Wave 2 custom packages and complete project dispatch - W2",
+    "jira_summary": "Ship finalized Wave 2 custom packages and complete project dispatch - W2"
+  },
+  "B2S-66": {
+    "planner_id": "uhGhNQtXZkebAbIwRdJv6uEAGElV",
+    "planner_title": "Update CAD regarding the helium line assembly change",
+    "jira_summary": "Update CAD regarding the helium line assembly change"
+  },
+  "B2S-67": {
+    "planner_id": "yB46rzvFTUiij8xEQSU3E-EAGwYM",
+    "planner_title": "Initiate supplier quotes and talks for affected parts",
+    "jira_summary": "Initiate supplier quotes and talks for affected parts"
+  },
+  "B2S-69": {
+    "planner_id": "WkT05uCgNkWf2MA9mZ3c_-EADtEx",
+    "planner_title": "[GATE 1] Freeze Baseline Design, Specs, and BOMs - W1",
+    "jira_summary": "[GATE 1] Freeze Baseline Design, Specs, and BOMs - W1"
+  },
+  "B2S-70": {
+    "planner_id": "f585zwrEE0ed60NCdPgjp-EABpMq",
+    "planner_title": "[GATE 2] Freeze Wave 1 & Long-Lead Purchase Orders - W1",
+    "jira_summary": "[GATE 2] Freeze Wave 1 & Long-Lead Purchase Orders - W1"
+  },
+  "B2S-71": {
+    "planner_id": "lZ1wak9XSEqxyh_llmcTTuEAAmAL",
+    "planner_title": "[GATE 3] Certify Cleanroom Facility & ISO Compliance - W1 & W2",
+    "jira_summary": "[GATE 3] Certify Cleanroom Facility & ISO Compliance - W1 & W2"
+  },
+  "B2S-72": {
+    "planner_id": "XTJvGRB1fUSmmNy2EdOlROEAD3MC",
+    "planner_title": "[GATE 4] Stage, Inspect, and Kit Wave 1 Baseline Parts - W1",
+    "jira_summary": "[GATE 4] Stage, Inspect, and Kit Wave 1 Baseline Parts - W1"
+  },
+  "B2S-73": {
+    "planner_id": "P1DWzox6FkiEaDAkoNWaE-EABjem",
+    "planner_title": "[GATE 5A] Sign Off on Wave 1 Part Cleanliness and Double Bagging - W1",
+    "jira_summary": "[GATE 5A] Sign Off on Wave 1 Part Cleanliness and Double Bagging - W1"
+  },
+  "B2S-74": {
+    "planner_id": "X2JT533svk6KalWu6za_7uEAGWBK",
+    "planner_title": "[GATE 6A] Sign Off on Wave 1 Pre-Shipment Inspection (PSI) - W1",
+    "jira_summary": "[GATE 6A] Sign Off on Wave 1 Pre-Shipment Inspection (PSI) - W1"
+  },
+  "B2S-75": {
+    "planner_id": "YLx64Tfzdky-UouPaAf1geEAEM7Y",
+    "planner_title": "[SHIPPING GATE 1] Release Dispatch Wave 1 (Fast-Turn Baseline Sub-Assemblies) - W1",
+    "jira_summary": "[SHIPPING GATE 1] Release Dispatch Wave 1 (Fast-Turn Baseline Sub-Assemblies) - W1"
+  },
+  "B2S-76": {
+    "planner_id": "REuJVz5NlkuAntfczZI7P-EAFiFK",
+    "planner_title": "Ship finalized Wave 1 packages and modules - W1",
+    "jira_summary": "Ship finalized Wave 1 packages and modules - W1"
+  },
+  "B2S-77": {
+    "planner_id": "Lb420lodfEmiO2ZnktGVBeEAF6O2",
+    "planner_title": "Procure Wave 2 parts (Customer Changes & Long-Lead > 1.5 Mo) - W2",
+    "jira_summary": "Procure Wave 2 parts (Customer Changes & Long-Lead > 1.5 Mo) - W2"
+  },
+  "B2S-78": {
+    "planner_id": "Rqu0Ic8JcESBAj3zfdrcx-EAFLuY",
+    "planner_title": "Clean and bag Wave 2 parts (Customer-Modified & Long-Lead Parts) - W2",
+    "jira_summary": "Clean and bag Wave 2 parts (Customer-Modified & Long-Lead Parts) - W2"
+  },
+  "B2S-79": {
+    "planner_id": "FkUy538xg0WCxYy0dh1ieOEAHU0c",
+    "planner_title": "[GATE 5B] Sign Off on Wave 2 Part Cleanliness and Final Integration - W2",
+    "jira_summary": "[GATE 5B] Sign Off on Wave 2 Part Cleanliness and Final Integration - W2"
+  },
+  "B2S-80": {
+    "planner_id": "8-9YXmifSUeLTsuBwyC3k-EAGt4j",
+    "planner_title": "Package Wave 2 custom assemblies and complete final crating - W2",
+    "jira_summary": "Package Wave 2 custom assemblies and complete final crating - W2"
+  },
+  "B2S-81": {
+    "planner_id": "MCF-CuLqJESpWOOfl6xqGOEACR2R",
+    "planner_title": "[GATE 6B] Sign Off on Final Pre-Shipment Inspection (PSI) and Closeout - W2",
+    "jira_summary": "[GATE 6B] Sign Off on Final Pre-Shipment Inspection (PSI) and Closeout - W2"
+  },
+  "B2S-82": {
+    "planner_id": "4_XDvmYkakunmcoK7fd_R-EAEDiw",
+    "planner_title": "[SHIPPING GATE 2] Release Final Dispatch Wave 2 and Project Closeout - W2",
+    "jira_summary": "[SHIPPING GATE 2] Release Final Dispatch Wave 2 and Project Closeout - W2"
+  },
+  "B2S-122": {
+    "planner_id": "6_hMoBpwSkCSUncQi6noReEAFGSL",
+    "planner_title": "Review and track BETA 2 BOM, Inventory & Design Change Tracker actions",
+    "jira_summary": "Review and track BETA 2 BOM, Inventory & Design Change Tracker actions"
+  }
+}

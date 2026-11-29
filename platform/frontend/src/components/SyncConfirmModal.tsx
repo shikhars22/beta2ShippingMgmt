@@ -117,15 +117,34 @@ export const SyncConfirmModal: React.FC<SyncConfirmModalProps> = ({
   });
   const [showAffectedPopup, setShowAffectedPopup] = useState(false);
 
+  React.useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        if (showAffectedPopup) {
+          setShowAffectedPopup(false);
+        } else {
+          onClose();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [open, showAffectedPopup, onClose]);
+
   const plannerDisabled = direction === 'jira-to-planner';
   const jiraDisabled = direction === 'planner-to-jira';
 
-  const plannerByTitle = useMemo(() => {
-    const m: Record<string, PlannerTaskLite> = {};
+  const { plannerById, plannerByTitle } = useMemo(() => {
+    const byId: Record<string, PlannerTaskLite> = {};
+    const byTitle: Record<string, PlannerTaskLite> = {};
     plannerTasks.forEach((pt) => {
-      m[pt.title.trim().toLowerCase()] = pt;
+      if (pt.id) byId[pt.id] = pt;
+      byTitle[pt.title.trim().toLowerCase()] = pt;
     });
-    return m;
+    return { plannerById: byId, plannerByTitle: byTitle };
   }, [plannerTasks]);
 
   const activePropsSet = useMemo(() => {
@@ -146,7 +165,9 @@ export const SyncConfirmModal: React.FC<SyncConfirmModalProps> = ({
     const out: AffectedIssueRow[] = [];
 
     for (const iss of core) {
-      const pt = plannerByTitle[iss.summary.trim().toLowerCase()];
+      const pt =
+        (iss.planner_task_id ? plannerById[iss.planner_task_id] : undefined) ||
+        plannerByTitle[iss.summary.trim().toLowerCase()];
       const changes: SyncChangeItem[] = [];
 
       if (direction === 'planner-to-jira' || direction === 'both') {
@@ -199,7 +220,7 @@ export const SyncConfirmModal: React.FC<SyncConfirmModalProps> = ({
       }
 
       if (direction === 'jira-to-planner' || direction === 'both') {
-        if (!pt && iss.status !== 'Done') {
+        if (!pt && iss.status !== 'Done' && !iss.is_planner_checklist) {
           if (
             activePropsSet.has('name') ||
             activePropsSet.has('start_date') ||
@@ -255,7 +276,7 @@ export const SyncConfirmModal: React.FC<SyncConfirmModalProps> = ({
       }
     }
     return out;
-  }, [issues, plannerByTitle, activePropsSet, direction]);
+  }, [issues, plannerById, plannerByTitle, activePropsSet, direction]);
 
   if (!open) return null;
 

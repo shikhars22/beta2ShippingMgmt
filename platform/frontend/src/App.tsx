@@ -193,6 +193,14 @@ export default function App() {
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (shortcutsOpen) { setShortcutsOpen(false); e.preventDefault(); return; }
+        if (reportOpen) { setReportOpen(false); e.preventDefault(); return; }
+        if (selectedGateModal) { setSelectedGateModal(null); e.preventDefault(); return; }
+        if (syncModalOpen) { setSyncModalOpen(false); e.preventDefault(); return; }
+        if (rebuildConfirmOpen) { setRebuildConfirmOpen(false); e.preventDefault(); return; }
+      }
+
       const target = e.target as HTMLElement;
       if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable) {
         return;
@@ -260,6 +268,11 @@ export default function App() {
         case 'p':
           e.preventDefault();
           setReportOpen(true);
+          break;
+        case 's':
+          e.preventDefault();
+          setSyncModalOpen(true);
+          handleRefreshCache(false);
           break;
         case 'g':
           setOnlyGates((g) => !g);
