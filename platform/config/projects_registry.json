@@ -105,8 +105,8 @@
         {"stage": "Gate 4: Staging & IQC", "wave": "Wave 2", "key": "B2S-78"},
         {"stage": "Gate 5: Cleanliness", "wave": "Wave 1", "key": "B2S-73"},
         {"stage": "Gate 5: Cleanliness", "wave": "Wave 2", "key": "B2S-79"},
-        {"stage": "Gate 6: PSI & Packing", "wave": "Wave 1", "key": "B2S-74"},
-        {"stage": "Gate 6: PSI & Packing", "wave": "Wave 2", "key": "B2S-81"},
+        {"stage": "Gate 6: Pre-Shipment Inspection (PSI) & Packing", "wave": "Wave 1", "key": "B2S-74"},
+        {"stage": "Gate 6: Pre-Shipment Inspection (PSI) & Packing", "wave": "Wave 2", "key": "B2S-81"},
         {"stage": "Shipping Release", "wave": "Wave 1", "key": "B2S-75"},
         {"stage": "Shipping Release", "wave": "Wave 2", "key": "B2S-82"}
       ]

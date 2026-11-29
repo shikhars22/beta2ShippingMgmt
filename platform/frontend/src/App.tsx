@@ -21,6 +21,7 @@ import { AetherLogo } from './components/AetherLogo';
 import { GanttTimeline } from './components/GanttTimeline';
 import { GateDetailModal } from './components/GateDetailModal';
 import { ProjectDropdown } from './components/ProjectDropdown';
+import { RebuildConfirmModal } from './components/RebuildConfirmModal';
 import { ReportModal } from './components/ReportModal';
 import { ShortcutsModal } from './components/ShortcutsModal';
 import { ColumnDef, SortableFilterTable } from './components/SortableFilterTable';
@@ -52,7 +53,7 @@ const STAGE_GROUP_STYLES: Record<string, { label: string; tint: string }> = {
     label: 'Ultrasonic Cleaning',
     tint: 'bg-emerald-500/[0.04] dark:bg-emerald-400/[0.06] border-emerald-500/20 dark:border-emerald-400/25',
   },
-  'Gate 6: PSI & Packing': {
+  'Gate 6: Pre-Shipment Inspection (PSI) & Packing': {
     label: 'Packaging & PSI',
     tint: 'bg-violet-500/[0.04] dark:bg-violet-400/[0.06] border-violet-500/20 dark:border-violet-400/25',
   },
@@ -77,6 +78,7 @@ export default function App() {
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [selectedGateModal, setSelectedGateModal] = useState<GateItem | null>(null);
   const [syncModalOpen, setSyncModalOpen] = useState(false);
+  const [rebuildConfirmOpen, setRebuildConfirmOpen] = useState(false);
 
   const [collapsed, setCollapsed] = useState<Record<SectionKey, boolean>>({
     kpis: false,
@@ -202,7 +204,7 @@ export default function App() {
         return;
       }
 
-      if (shortcutsOpen || reportOpen || selectedGateModal || syncModalOpen) return;
+      if (shortcutsOpen || reportOpen || selectedGateModal || syncModalOpen || rebuildConfirmOpen) return;
 
       switch (e.key.toLowerCase()) {
         case 'j':
@@ -277,7 +279,7 @@ export default function App() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [shortcutsOpen, reportOpen, selectedGateModal, syncModalOpen, handleRefreshCache, showToast]);
+  }, [shortcutsOpen, reportOpen, selectedGateModal, syncModalOpen, rebuildConfirmOpen, handleRefreshCache, showToast]);
 
   const groupedGates = useMemo(() => {
     const groups: Array<{ stage: string; items: GateItem[] }> = [];
@@ -354,17 +356,15 @@ export default function App() {
             <div className="flex items-center p-0.5 rounded-xl aether-subtle text-xs">
               <button
                 onClick={() => handleSwitchViewMode('standup')}
-                className={`px-3 py-1 rounded-lg font-medium transition cursor-pointer ${
-                  viewMode === 'standup' ? 'bg-[var(--ink)] text-[var(--canvas)]' : 'text-[var(--ink-muted)]'
-                }`}
+                className={`px-3 py-1 rounded-lg font-medium transition cursor-pointer ${viewMode === 'standup' ? 'bg-[var(--ink)] text-[var(--canvas)]' : 'text-[var(--ink-muted)]'
+                  }`}
               >
                 Standup
               </button>
               <button
                 onClick={() => handleSwitchViewMode('owner')}
-                className={`px-3 py-1 rounded-lg font-medium transition cursor-pointer ${
-                  viewMode === 'owner' ? 'bg-[var(--ink)] text-[var(--canvas)]' : 'text-[var(--ink-muted)]'
-                }`}
+                className={`px-3 py-1 rounded-lg font-medium transition cursor-pointer ${viewMode === 'owner' ? 'bg-[var(--ink)] text-[var(--canvas)]' : 'text-[var(--ink-muted)]'
+                  }`}
               >
                 Owner View
               </button>
@@ -381,13 +381,13 @@ export default function App() {
             </button>
 
             <button
-              onClick={() => handleRefreshCache(true)}
+              onClick={() => setRebuildConfirmOpen(true)}
               disabled={syncingAction !== null}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl aether-subtle text-xs font-medium hover:opacity-80 disabled:opacity-50 cursor-pointer"
               title="Rebuild Full Cache from Jira & Planner"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${syncingAction === 'rebuild' ? 'animate-spin' : ''}`} />
-              Rebuild
+              {syncingAction === 'rebuild' ? 'Rebuilding...' : 'Rebuild'}
             </button>
 
             <button
@@ -568,9 +568,8 @@ export default function App() {
                               <div
                                 key={g.key}
                                 onClick={() => setSelectedGateModal(g)}
-                                className={`p-3 rounded-xl bg-[var(--surface)] border border-[var(--border-hairline)] cursor-pointer transition ${
-                                  isActive ? 'ring-2 ring-[var(--status-blue)]' : 'hover:opacity-90'
-                                }`}
+                                className={`p-3 rounded-xl bg-[var(--surface)] border border-[var(--border-hairline)] cursor-pointer transition ${isActive ? 'ring-2 ring-[var(--status-blue)]' : 'hover:opacity-90'
+                                  }`}
                               >
                                 <div className="flex items-center justify-between gap-1">
                                   <span className="px-1.5 py-0.5 text-[10px] font-mono font-bold rounded bg-[var(--ink)] text-[var(--canvas)]">
@@ -596,13 +595,12 @@ export default function App() {
                                   </div>
                                   <div className="w-full h-1.5 rounded-full bg-[var(--surface-subtle)] overflow-hidden">
                                     <div
-                                      className={`h-full rounded-full ${
-                                        g.progress_pct === 100
-                                          ? 'bg-[var(--status-blue)]'
-                                          : g.rgb === 'red'
+                                      className={`h-full rounded-full ${g.progress_pct === 100
+                                        ? 'bg-[var(--status-blue)]'
+                                        : g.rgb === 'red'
                                           ? 'bg-[var(--status-red)]'
                                           : 'bg-[var(--status-green)]'
-                                      }`}
+                                        }`}
                                       style={{ width: `${g.progress_pct}%` }}
                                     />
                                   </div>
@@ -793,6 +791,14 @@ export default function App() {
         plannerTasks={snapshot?.planner_tasks || []}
         onClose={() => setSyncModalOpen(false)}
         onConfirm={executeSync}
+      />
+      <RebuildConfirmModal
+        open={rebuildConfirmOpen}
+        onClose={() => setRebuildConfirmOpen(false)}
+        onConfirm={() => {
+          showToast('Full cache rebuild started in background...');
+          handleRefreshCache(true);
+        }}
       />
     </div>
   );
