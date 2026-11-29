@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Calendar, ChevronDown, ChevronRight, ExternalLink, Filter, Flag, User, X } from 'lucide-react';
 import { IssueItem, RGBColor } from '../types';
-
-const JIRA_BROWSE = 'https://aether-semiconductors.atlassian.net/browse/';
+import { formatDateDMY } from '../utils/formatDate';
+import { FilterDropdown } from './FilterDropdown';
 
 interface GanttTimelineProps {
   issues: IssueItem[];
@@ -14,28 +14,30 @@ interface GanttTimelineProps {
   setRgbFilter: (v: string) => void;
   onlyGates: boolean;
   setOnlyGates: (v: boolean) => void;
-  activeGateFilter: { key: string; feederKeys: string[] } | null;
+  activeGateFilter: { key: string; label: string; feederKeys: string[] } | null;
   onClearGateFilter: () => void;
   selectedIdx: number;
   setSelectedIdx: (idx: number) => void;
   openSelectedTrigger: number;
 }
 
+const JIRA_BROWSE = 'https://aether-semiconductors.atlassian.net/browse/';
+
 const RGB_STYLES: Record<RGBColor, { bar: string; badge: string; label: string }> = {
   red: {
     bar: 'bg-[var(--status-red)]',
     badge: 'bg-[var(--status-red-bg)] text-[var(--status-red)] border-[var(--status-red-border)]',
-    label: 'Red (Risk / Overdue)',
+    label: 'Red (Overdue / Conflict)',
   },
   green: {
     bar: 'bg-[var(--status-green)]',
     badge: 'bg-[var(--status-green-bg)] text-[var(--status-green)] border-[var(--status-green-border)]',
-    label: 'Green (On Track)',
+    label: 'Green (Active / On Track)',
   },
   blue: {
     bar: 'bg-[var(--status-blue)]',
     badge: 'bg-[var(--status-blue-bg)] text-[var(--status-blue)] border-[var(--status-blue-border)]',
-    label: 'Blue (Done / Future)',
+    label: 'Blue (Done / Future W2)',
   },
 };
 
@@ -57,15 +59,21 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
 }) => {
   const [ownerFilter, setOwnerFilter] = useState<string>('ALL');
   const [selectedIssue, setSelectedIssue] = useState<IssueItem | null>(null);
+  const [expandedEpics, setExpandedEpics] = useState<Record<string, boolean>>({});
+
+  const epics = useMemo(
+    () => issues.filter((i) => i.issuetype === 'Epic'),
+    [issues]
+  );
 
   const owners = useMemo(() => {
-    const set = new Set(issues.map((i) => i.owner_name).filter(Boolean));
+    const set = new Set(issues.filter((i) => i.issuetype !== 'Epic').map((i) => i.owner_name).filter(Boolean));
     return Array.from(set).sort();
   }, [issues]);
 
-  const filteredIssues = useMemo(() => {
+  const filteredTasks = useMemo(() => {
     return issues
-      .filter((i) => i.issuetype !== 'Epic' && (i.start_date || i.due_date))
+      .filter((i) => i.issuetype !== 'Epic' && i.issuetype !== 'Sub-task' && (i.start_date || i.due_date))
       .filter((i) =>
         activeGateFilter
           ? i.key === activeGateFilter.key || activeGateFilter.feederKeys.includes(i.key)
@@ -78,21 +86,92 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
       .sort((a, b) => (a.start_date || a.due_date || '').localeCompare(b.start_date || b.due_date || ''));
   }, [issues, activeGateFilter, waveFilter, rgbFilter, ownerFilter, onlyGates]);
 
-  // Clamp selectedIdx when filter changes
-  useEffect(() => {
-    if (selectedIdx >= filteredIssues.length) {
-      setSelectedIdx(Math.max(0, filteredIssues.length - 1));
-    }
-  }, [filteredIssues.length, selectedIdx, setSelectedIdx]);
+  // Group filtered tasks under their parent Epic
+  const epicGroups = useMemo(() => {
+    const groups: Array<{ epic: IssueItem; tasks: IssueItem[]; start: string | null; due: string | null }> = [];
+    const byEpic: Record<string, IssueItem[]> = {};
+    filteredTasks.forEach((t) => {
+      const pk = t.parent_key || 'OTHER';
+      if (!byEpic[pk]) byEpic[pk] = [];
+      byEpic[pk].push(t);
+    });
 
-  // Open selected issue when Enter is pressed
+    epics.forEach((ep) => {
+      const list = byEpic[ep.key] || [];
+      if (list.length === 0) return;
+      const starts = list.map((t) => t.start_date || t.due_date).filter(Boolean) as string[];
+      const dues = list.map((t) => t.due_date || t.start_date).filter(Boolean) as string[];
+      groups.push({
+        epic: ep,
+        tasks: list,
+        start: starts.length ? starts.sort()[0] : ep.start_date,
+        due: dues.length ? dues.sort()[dues.length - 1] : ep.due_date,
+      });
+    });
+
+    if (byEpic['OTHER']?.length) {
+      const list = byEpic['OTHER'];
+      const starts = list.map((t) => t.start_date || t.due_date).filter(Boolean) as string[];
+      const dues = list.map((t) => t.due_date || t.start_date).filter(Boolean) as string[];
+      groups.push({
+        epic: {
+          key: 'OTHER',
+          summary: 'General / Unlinked Tasks',
+          status: 'Active',
+          issuetype: 'Epic',
+          parent_key: null,
+          start_date: null,
+          due_date: null,
+          planner_start: null,
+          planner_due: null,
+          owner_name: 'Team',
+          owner_email: '',
+          labels: [],
+          wave: 'General',
+          is_gate: false,
+          comments_count: 0,
+          rgb: 'green',
+        },
+        tasks: list,
+        start: starts.length ? starts.sort()[0] : null,
+        due: dues.length ? dues.sort()[dues.length - 1] : null,
+      });
+    }
+    return groups;
+  }, [epics, filteredTasks]);
+
+  // Auto-expand Epics when a specific filter is active
   useEffect(() => {
-    if (openSelectedTrigger > 0 && filteredIssues[selectedIdx]) {
-      setSelectedIssue(filteredIssues[selectedIdx]);
+    if (activeGateFilter || onlyGates || rgbFilter !== 'ALL' || ownerFilter !== 'ALL') {
+      const allOpen: Record<string, boolean> = {};
+      epicGroups.forEach((g) => (allOpen[g.epic.key] = true));
+      setExpandedEpics(allOpen);
+    }
+  }, [activeGateFilter, onlyGates, rgbFilter, ownerFilter, epicGroups]);
+
+  // Visible flat list for keyboard J/K navigation
+  const visibleTasks = useMemo(() => {
+    const arr: IssueItem[] = [];
+    epicGroups.forEach((g) => {
+      if (expandedEpics[g.epic.key]) {
+        arr.push(...g.tasks);
+      }
+    });
+    return arr.length ? arr : filteredTasks;
+  }, [epicGroups, expandedEpics, filteredTasks]);
+
+  useEffect(() => {
+    if (selectedIdx >= visibleTasks.length) {
+      setSelectedIdx(Math.max(0, visibleTasks.length - 1));
+    }
+  }, [visibleTasks.length, selectedIdx, setSelectedIdx]);
+
+  useEffect(() => {
+    if (openSelectedTrigger > 0 && visibleTasks[selectedIdx]) {
+      setSelectedIssue(visibleTasks[selectedIdx]);
     }
   }, [openSelectedTrigger]);
 
-  // Esc closes drawer
   useEffect(() => {
     if (!selectedIssue) return;
     const onKey = (e: KeyboardEvent) => {
@@ -106,32 +185,35 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
     return () => window.removeEventListener('keydown', onKey, true);
   }, [selectedIssue]);
 
-  const { minMs, maxMs, ticks } = useMemo(() => {
+  // Monthly Time Scale
+  const { minMs, maxMs, monthTicks } = useMemo(() => {
     const dates: number[] = [];
-    filteredIssues.forEach((i) => {
+    filteredTasks.forEach((i) => {
       if (i.start_date) dates.push(new Date(i.start_date).getTime());
       if (i.due_date) dates.push(new Date(i.due_date).getTime());
-      if (i.planner_start) dates.push(new Date(i.planner_start).getTime());
-      if (i.planner_due) dates.push(new Date(i.planner_due).getTime());
     });
-    const minD = dates.length ? Math.min(...dates) : new Date('2026-11-18').getTime();
-    const maxD = dates.length ? Math.max(...dates) : new Date('2027-02-18').getTime();
-    const pad = 2 * 86400000;
-    const startMs = minD - pad;
-    const endMs = maxD + pad;
+    const minD = dates.length ? new Date(Math.min(...dates)) : new Date('2026-11-01');
+    const maxD = dates.length ? new Date(Math.max(...dates)) : new Date('2027-02-28');
 
-    const tickArr: Array<{ label: string; pct: number }> = [];
-    const span = endMs - startMs || 1;
-    const stepDays = 14;
-    for (let t = startMs; t <= endMs; t += stepDays * 86400000) {
-      const d = new Date(t);
-      tickArr.push({
-        label: d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
-        pct: ((t - startMs) / span) * 100,
+    const startMonth = new Date(minD.getFullYear(), minD.getMonth(), 1).getTime();
+    const endMonth = new Date(maxD.getFullYear(), maxD.getMonth() + 1, 1).getTime();
+    const span = endMonth - startMonth || 1;
+
+    const mTicks: Array<{ label: string; leftPct: number; widthPct: number }> = [];
+    let cur = new Date(minD.getFullYear(), minD.getMonth(), 1);
+    while (cur.getTime() < endMonth) {
+      const mStart = cur.getTime();
+      const next = new Date(cur.getFullYear(), cur.getMonth() + 1, 1);
+      const mEnd = Math.min(endMonth, next.getTime());
+      mTicks.push({
+        label: cur.toLocaleDateString('en-US', { month: 'long', year: '2-digit' }),
+        leftPct: ((mStart - startMonth) / span) * 100,
+        widthPct: ((mEnd - mStart) / span) * 100,
       });
+      cur = next;
     }
-    return { minMs: startMs, maxMs: endMs, ticks: tickArr };
-  }, [filteredIssues]);
+    return { minMs: startMonth, maxMs: endMonth, monthTicks: mTicks };
+  }, [filteredTasks]);
 
   const spanMs = maxMs - minMs || 1;
 
@@ -166,70 +248,62 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                 Realistic Timeline &amp; Red / Green / Blue Gantt
               </h2>
               <kbd className="px-1.5 py-0.5 text-[10px] font-mono rounded aether-subtle text-[var(--ink-muted)]">3</kbd>
-              <span className="text-xs text-[var(--ink-muted)]">({filteredIssues.length} tasks)</span>
+              <span className="text-xs text-[var(--ink-muted)]">({epicGroups.length} Epics &bull; {filteredTasks.length} Tasks)</span>
             </div>
-            {!collapsed && (
-              <p className="text-xs text-[var(--ink-muted)] mt-0.5">
-                Use <kbd className="px-1 rounded aether-subtle font-mono">J</kbd>/<kbd className="px-1 rounded aether-subtle font-mono">K</kbd> to select &bull; <kbd className="px-1 rounded aether-subtle font-mono">Enter</kbd> to inspect
-              </p>
-            )}
           </div>
         </button>
 
-        {/* Filter Bar */}
+        {/* Custom Styled Filters (Light & Dark Mode Safe) */}
         {!collapsed && (
           <div className="flex flex-wrap items-center gap-2 text-xs">
             {activeGateFilter && (
               <button
                 onClick={onClearGateFilter}
-                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--status-blue-bg)] text-[var(--status-blue)] border border-[var(--status-blue-border)] font-medium"
+                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--status-blue-bg)] text-[var(--status-blue)] border border-[var(--status-blue-border)] font-medium cursor-pointer"
               >
-                Gate {activeGateFilter.key} Feeders ({activeGateFilter.feederKeys.length})
+                {activeGateFilter.label} ({activeGateFilter.feederKeys.length})
                 <X className="w-3 h-3" />
               </button>
             )}
 
-            <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg aether-subtle">
-              <Filter className="w-3.5 h-3.5 text-[var(--ink-muted)]" />
-              <select
-                value={waveFilter}
-                onChange={(e) => setWaveFilter(e.target.value)}
-                className="bg-transparent outline-none font-medium"
-              >
-                <option value="ALL">All Waves (W)</option>
-                <option value="Wave 1">Wave 1</option>
-                <option value="Wave 2">Wave 2</option>
-                <option value="Shared">Shared</option>
-              </select>
-            </div>
+            <FilterDropdown
+              value={waveFilter}
+              onChange={setWaveFilter}
+              icon={<Filter className="w-3.5 h-3.5 text-[var(--ink-muted)]" />}
+              minWidthClass="min-w-[145px]"
+              options={[
+                { value: 'ALL', label: 'All Waves (W)' },
+                { value: 'Wave 1', label: 'Wave 1' },
+                { value: 'Wave 2', label: 'Wave 2' },
+                { value: 'Shared', label: 'Shared' },
+              ]}
+            />
 
-            <select
+            <FilterDropdown
               value={rgbFilter}
-              onChange={(e) => setRgbFilter(e.target.value)}
-              className="px-2.5 py-1.5 rounded-lg aether-subtle outline-none font-medium"
-            >
-              <option value="ALL">All Health (F)</option>
-              <option value="red">Red Only</option>
-              <option value="green">Green Only</option>
-              <option value="blue">Blue Only</option>
-            </select>
+              onChange={setRgbFilter}
+              minWidthClass="min-w-[145px]"
+              options={[
+                { value: 'ALL', label: 'All Health (F)' },
+                { value: 'red', label: 'Red Only (Risks)' },
+                { value: 'green', label: 'Green Only (Active)' },
+                { value: 'blue', label: 'Blue Only (Done/W2)' },
+              ]}
+            />
 
-            <select
+            <FilterDropdown
               value={ownerFilter}
-              onChange={(e) => setOwnerFilter(e.target.value)}
-              className="px-2.5 py-1.5 rounded-lg aether-subtle outline-none font-medium max-w-[155px]"
-            >
-              <option value="ALL">All Owners</option>
-              {owners.map((o) => (
-                <option key={o} value={o}>
-                  {o}
-                </option>
-              ))}
-            </select>
+              onChange={setOwnerFilter}
+              minWidthClass="min-w-[165px]"
+              options={[
+                { value: 'ALL', label: 'All Owners' },
+                ...owners.map((o) => ({ value: o, label: o })),
+              ]}
+            />
 
             <button
               onClick={() => setOnlyGates(!onlyGates)}
-              className={`flex items-center gap-1 px-3 py-1.5 rounded-lg border text-xs font-medium transition ${
+              className={`flex items-center gap-1 px-3 py-1.5 rounded-lg border text-xs font-medium transition cursor-pointer ${
                 onlyGates
                   ? 'bg-[var(--ink)] text-[var(--canvas)] border-transparent'
                   : 'aether-subtle hover:opacity-80'
@@ -243,102 +317,180 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
         )}
       </div>
 
-      {/* Gantt Grid */}
+      {/* Compact R/G/B Legend inside Gantt */}
       {!collapsed && (
-        <div className="mt-4 pt-4 border-t border-[var(--border-hairline)] overflow-x-auto">
-          <div className="min-w-[820px]">
-            <div className="grid grid-cols-12 pb-2 mb-2 border-b border-[var(--border-hairline)] text-[11px] font-medium text-[var(--ink-muted)]">
-              <div className="col-span-4 pr-3">Task / Key / Owner ({filteredIssues.length})</div>
-              <div className="col-span-8 relative h-5">
-                {ticks.map((tk, idx) => (
-                  <span
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-[11px] text-[var(--ink-muted)]">
+          <div className="flex flex-wrap items-center gap-4">
+            <span className="flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-[var(--status-red)] inline-block" />
+              <strong>Red:</strong> Overdue / Conflict
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-[var(--status-green)] inline-block" />
+              <strong>Green:</strong> Active &amp; On-Schedule
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-[var(--status-blue)] inline-block" />
+              <strong>Blue:</strong> Completed (Done) or Scheduled Wave 2
+            </span>
+          </div>
+          <span>Click an Epic row to expand/collapse tasks</span>
+        </div>
+      )}
+
+      {/* Collapsible Epics + Monthly Gantt Grid */}
+      {!collapsed && (
+        <div className="mt-3 pt-3 border-t border-[var(--border-hairline)] overflow-x-auto">
+          <div className="min-w-[860px]">
+            {/* Monthly Header */}
+            <div className="grid grid-cols-12 pb-2 mb-1 border-b border-[var(--border-hairline)] text-[11px] font-semibold text-[var(--ink-muted)]">
+              <div className="col-span-4 pr-3">Epic / Work Item</div>
+              <div className="col-span-8 relative h-5 flex">
+                {monthTicks.map((mt, idx) => (
+                  <div
                     key={idx}
-                    style={{ left: `${tk.pct}%` }}
-                    className="absolute -translate-x-1/2 whitespace-nowrap"
+                    style={{ width: `${mt.widthPct}%` }}
+                    className="border-l border-[var(--border-hairline)] pl-2 truncate"
                   >
-                    {tk.label}
-                  </span>
+                    {mt.label}
+                  </div>
                 ))}
               </div>
             </div>
 
-            <div className="max-h-[420px] overflow-y-auto divide-y divide-[var(--border-hairline)] pr-1">
-              {filteredIssues.map((iss, idx) => {
-                const jiraPos = getBarPos(iss.start_date, iss.due_date);
-                const plannerPos = getBarPos(iss.planner_start, iss.planner_due);
-                const style = RGB_STYLES[iss.rgb];
-                const isSelected = idx === selectedIdx;
+            {/* Epic Rows */}
+            <div className="max-h-[460px] overflow-y-auto divide-y divide-[var(--border-hairline)] pr-1">
+              {epicGroups.map((grp) => {
+                const ep = grp.epic;
+                const isExpanded = !!expandedEpics[ep.key];
+                const epBar = getBarPos(grp.start, grp.due);
 
                 return (
-                  <div
-                    key={iss.key}
-                    onClick={() => {
-                      setSelectedIdx(idx);
-                      setSelectedIssue(iss);
-                    }}
-                    className={`grid grid-cols-12 items-center py-2.5 cursor-pointer transition rounded-lg px-2 ${
-                      isSelected
-                        ? 'bg-[var(--surface-subtle)] ring-1 ring-[var(--ink)]/30'
-                        : 'hover:bg-[var(--surface-subtle)]'
-                    }`}
-                  >
-                    <div className="col-span-4 pr-3 min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <a
-                          href={`${JIRA_BROWSE}${iss.key}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          onClick={(e) => e.stopPropagation()}
-                          className="inline-flex items-center gap-0.5 font-mono text-[11px] font-semibold text-[var(--status-blue)] hover:underline shrink-0"
-                        >
-                          {iss.key}
-                          <ExternalLink className="w-2.5 h-2.5" />
-                        </a>
-                        {iss.flagged && <Flag className="w-3 h-3 text-[var(--status-red)] fill-[var(--status-red)] shrink-0" />}
-                        {iss.is_gate && (
-                          <span className="px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider rounded bg-[var(--ink)] text-[var(--canvas)]">
-                            Gate
-                          </span>
+                  <div key={ep.key}>
+                    {/* Epic Parent Row */}
+                    <div
+                      onClick={() => setExpandedEpics((p) => ({ ...p, [ep.key]: !p[ep.key] }))}
+                      className="grid grid-cols-12 items-center py-2.5 px-1.5 cursor-pointer hover:bg-[var(--surface-subtle)] transition font-medium"
+                    >
+                      <div className="col-span-4 pr-3 flex items-center gap-1.5 min-w-0">
+                        {isExpanded ? (
+                          <ChevronDown className="w-3.5 h-3.5 text-[var(--ink-muted)] shrink-0" />
+                        ) : (
+                          <ChevronRight className="w-3.5 h-3.5 text-[var(--ink-muted)] shrink-0" />
                         )}
-                        <span className={`px-1.5 py-0.5 text-[9px] font-semibold uppercase rounded border ${style.badge}`}>
-                          {iss.rgb}
-                        </span>
+                        {ep.key !== 'OTHER' && (
+                          <a
+                            href={`${JIRA_BROWSE}${ep.key}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={(e) => e.stopPropagation()}
+                            className="font-mono text-[11px] font-bold text-[var(--status-blue)] hover:underline shrink-0"
+                          >
+                            {ep.key}
+                          </a>
+                        )}
+                        <span className="text-xs font-semibold truncate">{ep.summary}</span>
+                        <span className="text-[10px] text-[var(--ink-muted)] shrink-0">({grp.tasks.length})</span>
                       </div>
-                      <p className="text-xs font-medium truncate mt-0.5" title={iss.summary}>
-                        {iss.summary}
-                      </p>
-                      <p className="text-[11px] text-[var(--ink-muted)] flex items-center gap-1 mt-0.5">
-                        <User className="w-3 h-3" /> {iss.owner_name} &bull; {iss.status}
-                      </p>
+
+                      <div className="col-span-8 relative h-6 flex items-center">
+                        {monthTicks.map((mt, mIdx) => (
+                          <div
+                            key={mIdx}
+                            style={{ left: `${mt.leftPct}%` }}
+                            className="absolute top-0 bottom-0 w-px bg-[var(--border-hairline)] opacity-60"
+                          />
+                        ))}
+                        {epBar && (
+                          <div
+                            style={epBar}
+                            title={`Epic Window: ${formatDateDMY(grp.start)} → ${formatDateDMY(grp.due)}`}
+                            className="relative h-3 rounded-full bg-[var(--ink)] opacity-25 dark:opacity-35"
+                          />
+                        )}
+                      </div>
                     </div>
 
-                    <div className="col-span-8 relative h-8 flex flex-col justify-center">
-                      {ticks.map((tk, tIdx) => (
-                        <div
-                          key={tIdx}
-                          style={{ left: `${tk.pct}%` }}
-                          className="absolute top-0 bottom-0 w-px bg-[var(--border-hairline)] opacity-60"
-                        />
-                      ))}
-                      {jiraPos && (
-                        <div
-                          style={jiraPos}
-                          title={`Jira: ${iss.start_date || '?'} → ${iss.due_date || '?'}`}
-                          className={`relative h-3.5 rounded-full ${style.bar} opacity-90 shadow-xs`}
-                        />
-                      )}
-                      {plannerPos && (
-                        <div
-                          style={plannerPos}
-                          title={`Planner: ${iss.planner_start || '?'} → ${iss.planner_due || '?'}`}
-                          className="relative h-1.5 mt-1 rounded-full bg-[var(--ink)] opacity-45"
-                        />
-                      )}
-                    </div>
+                    {/* Expanded Child Tasks */}
+                    {isExpanded &&
+                      grp.tasks.map((iss) => {
+                        const jiraPos = getBarPos(iss.start_date, iss.due_date);
+                        const plannerPos = getBarPos(iss.planner_start, iss.planner_due);
+                        const style = RGB_STYLES[iss.rgb];
+                        const vIdx = visibleTasks.findIndex((vt) => vt.key === iss.key);
+                        const isSelected = vIdx === selectedIdx;
+
+                        return (
+                          <div
+                            key={iss.key}
+                            onClick={() => {
+                              if (vIdx >= 0) setSelectedIdx(vIdx);
+                              setSelectedIssue(iss);
+                            }}
+                            className={`grid grid-cols-12 items-center py-2 pl-6 pr-2 cursor-pointer transition rounded-lg ${
+                              isSelected
+                                ? 'bg-[var(--surface-subtle)] ring-1 ring-[var(--ink)]/30'
+                                : 'hover:bg-[var(--surface-subtle)]/70'
+                            }`}
+                          >
+                            <div className="col-span-4 pr-3 min-w-0">
+                              <div className="flex items-center gap-1.5">
+                                <a
+                                  href={`${JIRA_BROWSE}${iss.key}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="inline-flex items-center gap-0.5 font-mono text-[11px] font-semibold text-[var(--status-blue)] hover:underline shrink-0"
+                                >
+                                  {iss.key}
+                                  <ExternalLink className="w-2.5 h-2.5" />
+                                </a>
+                                {iss.flagged && <Flag className="w-3 h-3 text-[var(--status-red)] fill-[var(--status-red)] shrink-0" />}
+                                {iss.is_gate && (
+                                  <span className="px-1.5 py-0.5 text-[9px] font-semibold uppercase rounded bg-[var(--ink)] text-[var(--canvas)]">
+                                    Gate
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-xs truncate mt-0.5" title={iss.summary}>
+                                {iss.summary}
+                              </p>
+                              <p className="text-[10px] text-[var(--ink-muted)] flex items-center gap-1 mt-0.5">
+                                <User className="w-2.5 h-2.5" /> {iss.owner_name} &bull; {iss.status}
+                              </p>
+                            </div>
+
+                            <div className="col-span-8 relative h-7 flex flex-col justify-center">
+                              {monthTicks.map((mt, mIdx) => (
+                                <div
+                                  key={mIdx}
+                                  style={{ left: `${mt.leftPct}%` }}
+                                  className="absolute top-0 bottom-0 w-px bg-[var(--border-hairline)] opacity-50"
+                                />
+                              ))}
+                              {jiraPos && (
+                                <div
+                                  style={jiraPos}
+                                  title={`Jira: ${formatDateDMY(iss.start_date)} → ${formatDateDMY(iss.due_date)}`}
+                                  className={`relative h-3 rounded-full ${style.bar} opacity-90 shadow-xs`}
+                                />
+                              )}
+                              {plannerPos && (
+                                <div
+                                  style={plannerPos}
+                                  title={`Planner: ${formatDateDMY(iss.planner_start)} → ${formatDateDMY(iss.planner_due)}`}
+                                  className="relative h-1 mt-1 rounded-full bg-[var(--ink)] opacity-45"
+                                />
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
                   </div>
                 );
               })}
-              {filteredIssues.length === 0 && (
+
+              {epicGroups.length === 0 && (
                 <div className="py-12 text-center text-sm text-[var(--ink-muted)]">
                   No tasks match the selected filters.
                 </div>
@@ -348,7 +500,7 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
         </div>
       )}
 
-      {/* Slide-over Task Detail Modal */}
+      {/* Slide-over Task Detail Drawer */}
       {selectedIssue && (
         <div
           className="fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-xs"
@@ -376,8 +528,7 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                 </div>
                 <button
                   onClick={() => setSelectedIssue(null)}
-                  className="p-1.5 rounded-lg hover:bg-[var(--surface-subtle)]"
-                  title="Close (Esc)"
+                  className="p-1.5 rounded-lg hover:bg-[var(--surface-subtle)] cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -397,13 +548,13 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                 <div className="p-3 rounded-xl aether-subtle">
                   <span className="text-[var(--ink-muted)] block">Jira Schedule</span>
                   <span className="font-semibold mt-0.5 block">
-                    {selectedIssue.start_date || '—'} → {selectedIssue.due_date || '—'}
+                    {formatDateDMY(selectedIssue.start_date)} → {formatDateDMY(selectedIssue.due_date)}
                   </span>
                 </div>
                 <div className="p-3 rounded-xl aether-subtle">
                   <span className="text-[var(--ink-muted)] block">Planner Live Dates</span>
                   <span className="font-semibold mt-0.5 block">
-                    {selectedIssue.planner_start || '—'} → {selectedIssue.planner_due || '—'}
+                    {formatDateDMY(selectedIssue.planner_start)} → {formatDateDMY(selectedIssue.planner_due)}
                   </span>
                 </div>
               </div>
@@ -424,7 +575,7 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
               <span>Press <kbd className="px-1.5 py-0.5 rounded aether-subtle font-mono">Esc</kbd> to close</span>
               <button
                 onClick={() => setSelectedIssue(null)}
-                className="px-4 py-2 rounded-lg bg-[var(--ink)] text-[var(--canvas)] font-medium"
+                className="px-4 py-2 rounded-lg bg-[var(--ink)] text-[var(--canvas)] font-medium cursor-pointer"
               >
                 Close
               </button>

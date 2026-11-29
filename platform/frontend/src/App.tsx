@@ -23,13 +23,14 @@ import { GateDetailModal } from './components/GateDetailModal';
 import { ProjectDropdown } from './components/ProjectDropdown';
 import { ReportModal } from './components/ReportModal';
 import { ShortcutsModal } from './components/ShortcutsModal';
-
-const JIRA_BROWSE = 'https://aether-semiconductors.atlassian.net/browse/';
-import { GateItem, ProjectSnapshot, ProjectSummary, SyncDiff, ViewMode } from './types';
+import { ColumnDef, SortableFilterTable } from './components/SortableFilterTable';
+import { SyncConfirmModal } from './components/SyncConfirmModal';
+import { GateItem, OwnerStat, ProjectSnapshot, ProjectSummary, SyncDiff, ViewMode } from './types';
+import { formatDateDMY } from './utils/formatDate';
 
 type SectionKey = 'kpis' | 'gates' | 'gantt' | 'triage' | 'owners';
+const JIRA_BROWSE = 'https://aether-semiconductors.atlassian.net/browse/';
 
-// Subtle domain tint styling for grouped Stage-Gate containers
 const STAGE_GROUP_STYLES: Record<string, { label: string; tint: string }> = {
   'Gate 1: Design Freeze': {
     label: 'Engineering Readiness',
@@ -75,6 +76,7 @@ export default function App() {
   const [reportOpen, setReportOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [selectedGateModal, setSelectedGateModal] = useState<GateItem | null>(null);
+  const [pendingSyncDirection, setPendingSyncDirection] = useState<'jira-to-planner' | 'planner-to-jira' | null>(null);
 
   const [collapsed, setCollapsed] = useState<Record<SectionKey, boolean>>({
     kpis: false,
@@ -87,7 +89,7 @@ export default function App() {
   const [waveFilter, setWaveFilter] = useState<string>('ALL');
   const [rgbFilter, setRgbFilter] = useState<string>('ALL');
   const [onlyGates, setOnlyGates] = useState<boolean>(false);
-  const [activeGateFilter, setActiveGateFilter] = useState<{ key: string; feederKeys: string[] } | null>(null);
+  const [activeGateFilter, setActiveGateFilter] = useState<{ key: string; label: string; feederKeys: string[] } | null>(null);
   const [selectedIdx, setSelectedIdx] = useState<number>(0);
   const [openSelectedTrigger, setOpenSelectedTrigger] = useState<number>(0);
 
@@ -102,8 +104,6 @@ export default function App() {
     }
   }, [darkMode]);
 
-  // Distinct Standup vs. Owner View behavior:
-  // Owner View spotlights Gates & executive milestones automatically; Standup View shows all tasks.
   const handleSwitchViewMode = (mode: ViewMode) => {
     setViewMode(mode);
     setOnlyGates(mode === 'owner');
@@ -160,14 +160,14 @@ export default function App() {
         setSnapshot(snap);
         const diffRes = await fetch(`/api/projects/${activeProjectId}/sync-diff`);
         if (diffRes.ok) setSyncDiff(await diffRes.json());
-        showToast('Cache refreshed from live Jira & Teams Planner.');
+        showToast('Delta cache refreshed from Jira & Teams Planner.');
       }
     } finally {
       setSyncingAction(null);
     }
   }, [activeProjectId, showToast]);
 
-  const handleSync = async (direction: 'jira-to-planner' | 'planner-to-jira') => {
+  const executeSync = async (direction: 'jira-to-planner' | 'planner-to-jira') => {
     setSyncingAction(direction);
     try {
       const res = await fetch(`/api/projects/${activeProjectId}/sync/${direction}`, { method: 'POST' });
@@ -179,7 +179,7 @@ export default function App() {
         showToast(
           direction === 'jira-to-planner'
             ? 'Synced Jira → Teams Planner successfully.'
-            : 'Synced Teams Planner → Jira (dates & comments) successfully.'
+            : 'Synced Teams Planner → Jira successfully.'
         );
       } else {
         showToast(data.detail || 'Sync failed');
@@ -202,7 +202,7 @@ export default function App() {
         return;
       }
 
-      if (shortcutsOpen || reportOpen) return;
+      if (shortcutsOpen || reportOpen || selectedGateModal || pendingSyncDirection) return;
 
       switch (e.key.toLowerCase()) {
         case 'j':
@@ -277,9 +277,8 @@ export default function App() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [shortcutsOpen, reportOpen, handleRefreshCache, showToast]);
+  }, [shortcutsOpen, reportOpen, selectedGateModal, pendingSyncDirection, handleRefreshCache, showToast]);
 
-  // Group Gates by lifecycle stage
   const groupedGates = useMemo(() => {
     const groups: Array<{ stage: string; items: GateItem[] }> = [];
     const idxMap: Record<string, number> = {};
@@ -294,6 +293,26 @@ export default function App() {
     return groups;
   }, [snapshot?.gates]);
 
+  const ownerColumns: ColumnDef<OwnerStat>[] = [
+    { key: 'name', label: 'Owner', getValue: (o) => o.name, render: (o) => <span className="font-semibold">{o.name}</span> },
+    { key: 'role', label: 'Role / Domain', getValue: (o) => o.role, render: (o) => <span className="text-[var(--ink-muted)]">{o.role}</span> },
+    { key: 'total', label: 'Total', align: 'center', getValue: (o) => o.total, render: (o) => <span className="font-mono">{o.total}</span> },
+    { key: 'done', label: 'Done', align: 'center', getValue: (o) => o.done, render: (o) => <span className="font-mono text-[var(--status-blue)]">{o.done}</span> },
+    { key: 'wave1', label: 'Wave 1', align: 'center', getValue: (o) => o.wave1, render: (o) => <span className="font-mono">{o.wave1}</span> },
+    { key: 'wave2', label: 'Wave 2', align: 'center', getValue: (o) => o.wave2, render: (o) => <span className="font-mono">{o.wave2}</span> },
+    {
+      key: 'overdue',
+      label: 'Overdue',
+      align: 'center',
+      getValue: (o) => o.overdue,
+      render: (o) => (
+        <span className={`font-mono ${o.overdue > 0 ? 'text-[var(--status-red)] font-bold' : 'text-[var(--status-green)]'}`}>
+          {o.overdue}
+        </span>
+      ),
+    },
+  ];
+
   const m = snapshot?.metrics;
   const doneCount = m?.status_counts?.['Done'] || 0;
   const completionPct = m?.total_issues ? Math.round((doneCount / m.total_issues) * 100) : 0;
@@ -304,7 +323,6 @@ export default function App() {
     <div className="min-h-screen flex flex-col pb-12">
       <div className="prism-hairline w-full sticky top-0 z-40" />
 
-      {/* 1. Top Command & Smooth Project Switcher Bar */}
       <header className="aether-card sticky top-[2px] z-30 border-x-0 border-t-0 backdrop-blur-md">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-4">
@@ -356,14 +374,14 @@ export default function App() {
               onClick={handleRefreshCache}
               disabled={syncingAction !== null}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl aether-subtle text-xs font-medium hover:opacity-80 disabled:opacity-50 cursor-pointer"
-              title="Refresh cache (Shortcut: R)"
+              title="Delta Refresh cache (Shortcut: R)"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${syncingAction === 'refresh' ? 'animate-spin' : ''}`} />
               Refresh
             </button>
 
             <button
-              onClick={() => handleSync('jira-to-planner')}
+              onClick={() => setPendingSyncDirection('jira-to-planner')}
               disabled={syncingAction !== null}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl aether-subtle text-xs font-medium hover:opacity-80 disabled:opacity-50 cursor-pointer"
             >
@@ -372,7 +390,7 @@ export default function App() {
             </button>
 
             <button
-              onClick={() => handleSync('planner-to-jira')}
+              onClick={() => setPendingSyncDirection('planner-to-jira')}
               disabled={syncingAction !== null}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl aether-subtle text-xs font-medium hover:opacity-80 disabled:opacity-50 cursor-pointer"
             >
@@ -425,7 +443,7 @@ export default function App() {
               </span>
               <span className="flex items-center gap-1.5">
                 <Clock className="w-3.5 h-3.5" />
-                Cached Snapshot: {new Date(snapshot.synced_at).toLocaleString()} &bull; 0 LLM tokens used
+                Cached Snapshot: {formatDateDMY(snapshot.synced_at)} &bull; 0 LLM tokens used
               </span>
             </div>
 
@@ -452,11 +470,11 @@ export default function App() {
                   <div className="p-4 rounded-xl aether-subtle">
                     <span className="text-xs font-medium text-[var(--ink-muted)]">Realistic Target Releases</span>
                     <div className="mt-1.5 flex items-baseline gap-2.5">
-                      <span className="font-serif-display text-2xl font-bold">{snapshot.wave_targets?.wave1_release || 'TBD'}</span>
+                      <span className="font-serif-display text-2xl font-bold">{formatDateDMY(snapshot.wave_targets?.wave1_release)}</span>
                       <span className="text-xs text-[var(--ink-muted)]">Wave 1</span>
                     </div>
                     <p className="text-xs text-[var(--ink-muted)] mt-1">
-                      Wave 2 Final: <strong className="text-[var(--ink)]">{snapshot.wave_targets?.wave2_release || 'TBD'}</strong>
+                      Wave 2 Final: <strong className="text-[var(--ink)]">{formatDateDMY(snapshot.wave_targets?.wave2_release)}</strong>
                     </p>
                   </div>
 
@@ -501,7 +519,7 @@ export default function App() {
               )}
             </section>
 
-            {/* Section 2: Grouped Stage-Gate Governance by Functional Domain */}
+            {/* Section 2: Grouped Stage-Gate Governance */}
             <section className="aether-card rounded-2xl p-5 sm:p-6">
               <button
                 onClick={() => toggleSection('gates')}
@@ -516,26 +534,20 @@ export default function App() {
                   <kbd className="px-1.5 py-0.5 text-[10px] font-mono rounded aether-subtle text-[var(--ink-muted)]">2</kbd>
                 </div>
                 <span className="text-xs text-[var(--ink-muted)]">
-                  Grouped by Domain &bull; Click any gate to inspect feeding tasks
+                  Click any gate to inspect blocking tasks &amp; checklists
                 </span>
               </button>
 
               {!collapsed.gates && (
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 mt-4 pt-4 border-t border-[var(--border-hairline)]">
                   {groupedGates.map((grp) => {
-                    const style = STAGE_GROUP_STYLES[grp.stage] || {
-                      label: grp.stage,
-                      tint: 'aether-subtle',
-                    };
+                    const style = STAGE_GROUP_STYLES[grp.stage] || { label: grp.stage, tint: 'aether-subtle' };
                     const avgPct = Math.round(
                       grp.items.reduce((acc, item) => acc + (item.progress_pct || 0), 0) / (grp.items.length || 1)
                     );
 
                     return (
-                      <div
-                        key={grp.stage}
-                        className={`rounded-2xl border p-4 flex flex-col gap-3 transition ${style.tint}`}
-                      >
+                      <div key={grp.stage} className={`rounded-2xl border p-4 flex flex-col gap-3 transition ${style.tint}`}>
                         <div className="flex items-center justify-between">
                           <div>
                             <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--ink-muted)] block">
@@ -560,22 +572,20 @@ export default function App() {
                                 }`}
                               >
                                 <div className="flex items-center justify-between gap-1">
+                                  <span className="px-1.5 py-0.5 text-[10px] font-mono font-bold rounded bg-[var(--ink)] text-[var(--canvas)]">
+                                    {g.gate_code || g.key}
+                                  </span>
                                   <a
                                     href={`${JIRA_BROWSE}${g.key}`}
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     onClick={(e) => e.stopPropagation()}
-                                    className="inline-flex items-center gap-0.5 font-mono text-[11px] font-bold text-[var(--status-blue)] hover:underline"
+                                    className="inline-flex items-center gap-0.5 font-mono text-[10px] font-semibold text-[var(--status-blue)] hover:underline"
                                   >
                                     {g.key}
                                     <ExternalLink className="w-2.5 h-2.5" />
                                   </a>
-                                  <div className="flex items-center gap-1">
-                                    <span className="px-1.5 py-0.5 text-[9px] font-semibold rounded bg-[var(--surface-subtle)]">
-                                      {g.wave}
-                                    </span>
-                                    <Maximize2 className="w-3 h-3 text-[var(--ink-muted)]" />
-                                  </div>
+                                  <Maximize2 className="w-3 h-3 text-[var(--ink-muted)]" />
                                 </div>
 
                                 <div className="mt-2.5">
@@ -598,10 +608,8 @@ export default function App() {
                                 </div>
 
                                 <div className="mt-2 pt-1.5 border-t border-[var(--border-hairline)] flex items-center justify-between text-[10px] text-[var(--ink-muted)]">
-                                  <span>{g.target_date || 'TBD'}</span>
-                                  <span>
-                                    {g.checklist_done ?? 0}/{g.checklist_total ?? 0} Checks
-                                  </span>
+                                  <span>{formatDateDMY(g.target_date)}</span>
+                                  <span>{g.checklist_done ?? 0}/{g.checklist_total ?? 0} Checks</span>
                                 </div>
                               </div>
                             );
@@ -616,7 +624,7 @@ export default function App() {
 
             {/* Section 3: Collapsible Interactive Gantt */}
             <GanttTimeline
-              issues={snapshot.issues.filter((i) => i.issuetype !== 'Sub-task')}
+              issues={snapshot.issues}
               collapsed={collapsed.gantt}
               onToggleCollapse={() => toggleSection('gantt')}
               waveFilter={waveFilter}
@@ -632,7 +640,7 @@ export default function App() {
               openSelectedTrigger={openSelectedTrigger}
             />
 
-            {/* Section 4: Distinct Standup Triage vs. Owner Executive Risk Register */}
+            {/* Section 4: Standup Triage vs. Owner Executive Risk Register */}
             <section className="aether-card rounded-2xl p-5 sm:p-6">
               <button
                 onClick={() => toggleSection('triage')}
@@ -683,7 +691,7 @@ export default function App() {
                               </p>
                             </div>
                             <span className="shrink-0 font-mono text-[11px] text-[var(--ink-muted)]">
-                              Due: {ri.due_date || 'None'}
+                              Due: {formatDateDMY(ri.due_date)}
                             </span>
                           </div>
                         ))
@@ -720,7 +728,7 @@ export default function App() {
               )}
             </section>
 
-            {/* Section 5: Collapsible Ownership Matrix */}
+            {/* Section 5: Collapsible Ownership Matrix with Sort & Filter */}
             <section className="aether-card rounded-2xl p-5 sm:p-6">
               <button
                 onClick={() => toggleSection('owners')}
@@ -732,41 +740,18 @@ export default function App() {
                   <h2 className="font-serif-display text-xl font-semibold">Ownership &amp; Accountability Matrix</h2>
                   <kbd className="px-1.5 py-0.5 text-[10px] font-mono rounded aether-subtle text-[var(--ink-muted)]">5</kbd>
                 </div>
-                <span className="text-xs text-[var(--ink-muted)]">{snapshot.owners.length} Owners &bull; AssignedTo ↔ M365 AAD</span>
+                <span className="text-xs text-[var(--ink-muted)]">
+                  Double-click headers to sort &bull; Funnel to filter
+                </span>
               </button>
 
               {!collapsed.owners && (
-                <div className="overflow-x-auto mt-4 pt-4 border-t border-[var(--border-hairline)]">
-                  <table className="w-full text-left text-xs">
-                    <thead>
-                      <tr className="border-b border-[var(--border-hairline)] text-[var(--ink-muted)]">
-                        <th className="pb-2.5 font-medium">Owner</th>
-                        <th className="pb-2.5 font-medium">Role / Domain</th>
-                        <th className="pb-2.5 font-medium text-center">Total</th>
-                        <th className="pb-2.5 font-medium text-center">Done</th>
-                        <th className="pb-2.5 font-medium text-center">Wave 1</th>
-                        <th className="pb-2.5 font-medium text-center">Wave 2</th>
-                        <th className="pb-2.5 font-medium text-center">Overdue</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[var(--border-hairline)]">
-                      {snapshot.owners.map((o) => (
-                        <tr key={o.name} className="hover:bg-[var(--surface-subtle)] transition">
-                          <td className="py-2.5 font-semibold">{o.name}</td>
-                          <td className="py-2.5 text-[var(--ink-muted)]">{o.role}</td>
-                          <td className="py-2.5 text-center font-mono">{o.total}</td>
-                          <td className="py-2.5 text-center font-mono text-[var(--status-blue)]">{o.done}</td>
-                          <td className="py-2.5 text-center font-mono">{o.wave1}</td>
-                          <td className="py-2.5 text-center font-mono">{o.wave2}</td>
-                          <td className="py-2.5 text-center font-mono">
-                            <span className={o.overdue > 0 ? 'text-[var(--status-red)] font-bold' : 'text-[var(--status-green)]'}>
-                              {o.overdue}
-                            </span>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                <div className="mt-4 pt-4 border-t border-[var(--border-hairline)]">
+                  <SortableFilterTable
+                    rows={snapshot.owners}
+                    columns={ownerColumns}
+                    rowKey={(o) => o.name}
+                  />
                 </div>
               )}
             </section>
@@ -793,7 +778,19 @@ export default function App() {
         gate={selectedGateModal}
         issues={snapshot?.issues || []}
         onClose={() => setSelectedGateModal(null)}
-        onFilterGantt={(g) => setActiveGateFilter({ key: g.key, feederKeys: g.feeder_keys || [] })}
+        onFilterGantt={(g) =>
+          setActiveGateFilter({
+            key: g.key,
+            label: `Gate ${g.gate_code || g.key} (${g.wave})`,
+            feederKeys: g.feeder_keys || [],
+          })
+        }
+      />
+      <SyncConfirmModal
+        direction={pendingSyncDirection}
+        issues={snapshot?.issues || []}
+        onClose={() => setPendingSyncDirection(null)}
+        onConfirm={executeSync}
       />
     </div>
   );

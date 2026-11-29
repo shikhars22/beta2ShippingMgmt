@@ -10,6 +10,7 @@ export interface ProjectSummary {
 }
 
 export interface GateItem {
+  gate_code?: string;
   stage: string;
   wave: string;
   key: string;

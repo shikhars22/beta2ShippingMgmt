@@ -331,7 +331,7 @@ def build_snapshot_from_live(project: dict[str, Any], force_full: bool = False) 
         iss.pop("issuelinks", None)
         rgb = classify_task_rgb(iss, key in red_keys, today_iso)
         iss["rgb"] = rgb
-        if iss["issuetype"] != "Sub-task":
+        if iss["issuetype"] not in ("Epic", "Sub-task"):
             core_issue_count += 1
             rgb_counts[rgb] += 1
             st = iss["status"]
@@ -340,6 +340,16 @@ def build_snapshot_from_live(project: dict[str, Any], force_full: bool = False) 
             else:
                 status_counts[st] = status_counts.get(st, 0) + 1
         issues_list.append(iss)
+
+    GATE_CODES = {
+        "B2S-69": "1A", "B2S-40": "1B",
+        "B2S-70": "2A", "B2S-77": "2B",
+        "B2S-71": "3",
+        "B2S-72": "4A", "B2S-78": "4B",
+        "B2S-73": "5A", "B2S-79": "5B",
+        "B2S-74": "6A", "B2S-81": "6B",
+        "B2S-75": "SG1", "B2S-82": "SG2",
+    }
 
     # Gates summary with individual feeder + checklist progress rollup
     gates_out = []
@@ -368,6 +378,7 @@ def build_snapshot_from_live(project: dict[str, Any], force_full: bool = False) 
         pct = 100 if g_iss.get("status") == "Done" else (round((done_f / total_f) * 100) if total_f else 0)
 
         gates_out.append({
+            "gate_code": GATE_CODES.get(gkey, gkey),
             "stage": g["stage"],
             "wave": g["wave"],
             "key": gkey,
