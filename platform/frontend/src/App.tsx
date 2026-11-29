@@ -16,6 +16,7 @@ import {
   ShieldCheck,
   Sun,
   Users,
+  X,
 } from 'lucide-react';
 import { AetherLogo } from './components/AetherLogo';
 import { GanttTimeline } from './components/GanttTimeline';
@@ -26,7 +27,7 @@ import { ReportModal } from './components/ReportModal';
 import { ShortcutsModal } from './components/ShortcutsModal';
 import { ColumnDef, SortableFilterTable } from './components/SortableFilterTable';
 import { SyncConfirmModal, SyncDirection } from './components/SyncConfirmModal';
-import { GateItem, OwnerStat, ProjectSnapshot, ProjectSummary, SyncDiff, ViewMode } from './types';
+import { GateItem, IssueItem, OwnerStat, ProjectSnapshot, ProjectSummary, SyncDiff, ViewMode } from './types';
 import { formatDateDMY } from './utils/formatDate';
 
 type SectionKey = 'kpis' | 'gates' | 'gantt' | 'triage' | 'owners';
