@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeftRight, ExternalLink, Flag, X } from 'lucide-react';
 import { IssueItem } from '../types';
@@ -14,6 +14,18 @@ interface PlannerTaskLite {
   due: string | null;
   percentComplete: number;
   assignees: string[];
+}
+
+interface SyncChangeItem {
+  target: 'Jira' | 'Teams Planner';
+  field: string;
+  oldVal: string;
+  newVal: string;
+}
+
+interface AffectedIssueRow extends IssueItem {
+  changes: SyncChangeItem[];
+  targetSystems: string;
 }
 
 interface SyncConfirmModalProps {
@@ -42,6 +54,42 @@ const JIRA_PROPS = [
   { id: 'assigned_to', label: 'AssignedTo (Custom Field)', mapsTo: 'Planner Assignee' },
 ];
 
+const TriStateCheckbox: React.FC<{
+  checkedCount: number;
+  totalCount: number;
+  disabled: boolean;
+  label: string;
+  onToggleAll: () => void;
+}> = ({ checkedCount, totalCount, disabled, label, onToggleAll }) => {
+  const ref = useRef<HTMLInputElement>(null);
+  const allChecked = checkedCount === totalCount && totalCount > 0;
+  const someChecked = checkedCount > 0 && checkedCount < totalCount;
+
+  useEffect(() => {
+    if (ref.current) {
+      ref.current.indeterminate = someChecked;
+    }
+  }, [someChecked]);
+
+  return (
+    <label
+      className={`flex items-center gap-2 font-semibold text-[11px] uppercase tracking-wider ${
+        disabled ? 'opacity-45 cursor-not-allowed' : 'cursor-pointer'
+      }`}
+    >
+      <input
+        ref={ref}
+        type="checkbox"
+        disabled={disabled}
+        checked={allChecked}
+        onChange={onToggleAll}
+        className="rounded accent-[var(--status-blue)]"
+      />
+      <span>{label}</span>
+    </label>
+  );
+};
+
 export const SyncConfirmModal: React.FC<SyncConfirmModalProps> = ({
   open,
   issues,
@@ -66,6 +114,9 @@ export const SyncConfirmModal: React.FC<SyncConfirmModalProps> = ({
   });
   const [showAffectedPopup, setShowAffectedPopup] = useState(false);
 
+  const plannerDisabled = direction === 'jira-to-planner';
+  const jiraDisabled = direction === 'planner-to-jira';
+
   const plannerByTitle = useMemo(() => {
     const m: Record<string, PlannerTaskLite> = {};
     plannerTasks.forEach((pt) => {
@@ -74,75 +125,155 @@ export const SyncConfirmModal: React.FC<SyncConfirmModalProps> = ({
     return m;
   }, [plannerTasks]);
 
-  // Dynamically compute affected issues strictly from checked properties & cached diffs
-  const affectedIssues = useMemo(() => {
-    const core = issues.filter((i) => i.issuetype !== 'Epic' && i.issuetype !== 'Sub-task');
-    const activeProps = new Set<string>();
-    Object.entries(plannerProps).forEach(([k, v]) => v && activeProps.add(k));
-    Object.entries(jiraProps).forEach(([k, v]) => v && activeProps.add(k));
-    if (activeProps.size === 0) return [];
+  const activePropsSet = useMemo(() => {
+    const s = new Set<string>();
+    if (!plannerDisabled) {
+      Object.entries(plannerProps).forEach(([k, v]) => v && s.add(k));
+    }
+    if (!jiraDisabled) {
+      Object.entries(jiraProps).forEach(([k, v]) => v && s.add(k));
+    }
+    return s;
+  }, [plannerProps, jiraProps, plannerDisabled, jiraDisabled]);
 
-    return core.filter((iss) => {
+  // Compute exact field-level Old (Red) -> New (Green) changes per affected issue
+  const affectedRows = useMemo<AffectedIssueRow[]>(() => {
+    if (activePropsSet.size === 0) return [];
+    const core = issues.filter((i) => i.issuetype !== 'Epic' && i.issuetype !== 'Sub-task');
+    const out: AffectedIssueRow[] = [];
+
+    for (const iss of core) {
       const pt = plannerByTitle[iss.summary.trim().toLowerCase()];
+      const changes: SyncChangeItem[] = [];
 
       if (direction === 'planner-to-jira' || direction === 'both') {
         if (pt) {
-          if (activeProps.has('start_date') && pt.start && pt.start !== iss.planner_start) return true;
-          if (activeProps.has('due_date') && pt.due && pt.due !== iss.planner_due) return true;
+          if (activePropsSet.has('start_date') && pt.start && pt.start !== iss.planner_start) {
+            changes.push({
+              target: 'Jira',
+              field: 'Planner Start Date',
+              oldVal: formatDateDMY(iss.planner_start),
+              newVal: formatDateDMY(pt.start),
+            });
+          }
+          if (activePropsSet.has('due_date') && pt.due && pt.due !== iss.planner_due) {
+            changes.push({
+              target: 'Jira',
+              field: 'Planner Due Date',
+              oldVal: formatDateDMY(iss.planner_due),
+              newVal: formatDateDMY(pt.due),
+            });
+          }
           if (
-            activeProps.has('assigned_to') &&
+            activePropsSet.has('assigned_to') &&
             pt.assignees.length > 0 &&
             !pt.assignees.includes(iss.owner_name)
           ) {
-            return true;
+            changes.push({
+              target: 'Jira',
+              field: 'AssignedTo',
+              oldVal: iss.owner_name || 'Unassigned',
+              newVal: pt.assignees.join(', '),
+            });
           }
-          if (activeProps.has('name') && pt.title.trim() !== iss.summary.trim()) return true;
-        }
-        if (activeProps.has('comments') && pt) {
-          // Tasks present in Planner that may carry new comments/links
-          return iss.comments_count === 0;
+          if (activePropsSet.has('name') && pt.title.trim() !== iss.summary.trim()) {
+            changes.push({
+              target: 'Jira',
+              field: 'Issue Summary',
+              oldVal: iss.summary,
+              newVal: pt.title,
+            });
+          }
+          if (activePropsSet.has('comments') && iss.comments_count === 0) {
+            changes.push({
+              target: 'Jira',
+              field: 'Comments & Links',
+              oldVal: '0 synced',
+              newVal: 'Check & sync Planner chat',
+            });
+          }
         }
       }
 
       if (direction === 'jira-to-planner' || direction === 'both') {
         if (!pt && iss.status !== 'Done') {
           if (
-            activeProps.has('name') ||
-            activeProps.has('start_date') ||
-            activeProps.has('due_date') ||
-            activeProps.has('assigned_to')
+            activePropsSet.has('name') ||
+            activePropsSet.has('start_date') ||
+            activePropsSet.has('due_date') ||
+            activePropsSet.has('assigned_to')
           ) {
-            return true;
+            changes.push({
+              target: 'Teams Planner',
+              field: 'New Task',
+              oldVal: 'Not in Planner',
+              newVal: `Create (${iss.owner_name})`,
+            });
           }
-        }
-        if (pt) {
-          if (activeProps.has('start_date') && iss.start_date && iss.start_date !== pt.start) return true;
-          if (activeProps.has('due_date') && iss.due_date && iss.due_date !== pt.due) return true;
+        } else if (pt) {
+          if (activePropsSet.has('start_date') && iss.start_date && iss.start_date !== pt.start) {
+            changes.push({
+              target: 'Teams Planner',
+              field: 'Start Date',
+              oldVal: formatDateDMY(pt.start),
+              newVal: formatDateDMY(iss.start_date),
+            });
+          }
+          if (activePropsSet.has('due_date') && iss.due_date && iss.due_date !== pt.due) {
+            changes.push({
+              target: 'Teams Planner',
+              field: 'Due Date',
+              oldVal: formatDateDMY(pt.due),
+              newVal: formatDateDMY(iss.due_date),
+            });
+          }
+          if (activePropsSet.has('assigned_to') && iss.owner_name && !pt.assignees.includes(iss.owner_name)) {
+            changes.push({
+              target: 'Teams Planner',
+              field: 'Assignee',
+              oldVal: pt.assignees.join(', ') || 'Unassigned',
+              newVal: iss.owner_name,
+            });
+          }
         }
       }
 
-      return false;
-    });
-  }, [issues, plannerByTitle, plannerProps, jiraProps, direction]);
+      if (changes.length > 0) {
+        const systems = Array.from(new Set(changes.map((c) => c.target))).join(' & ');
+        out.push({ ...iss, changes, targetSystems: systems });
+      }
+    }
+    return out;
+  }, [issues, plannerByTitle, activePropsSet, direction]);
 
   if (!open) return null;
 
   const toggleProp = (side: 'planner' | 'jira', id: string) => {
-    if (side === 'planner') {
+    if (side === 'planner' && !plannerDisabled) {
       setPlannerProps((p) => ({ ...p, [id]: !p[id] }));
-    } else {
+    } else if (side === 'jira' && !jiraDisabled) {
       setJiraProps((p) => ({ ...p, [id]: !p[id] }));
     }
   };
 
-  const selectedPropList = Array.from(
-    new Set([
-      ...Object.keys(plannerProps).filter((k) => plannerProps[k]),
-      ...Object.keys(jiraProps).filter((k) => jiraProps[k]),
-    ])
-  );
+  const toggleAll = (side: 'planner' | 'jira') => {
+    if (side === 'planner' && !plannerDisabled) {
+      const allOn = Object.values(plannerProps).every(Boolean);
+      const next: Record<string, boolean> = {};
+      PLANNER_PROPS.forEach((p) => (next[p.id] = !allOn));
+      setPlannerProps(next);
+    } else if (side === 'jira' && !jiraDisabled) {
+      const allOn = Object.values(jiraProps).every(Boolean);
+      const next: Record<string, boolean> = {};
+      JIRA_PROPS.forEach((p) => (next[p.id] = !allOn));
+      setJiraProps(next);
+    }
+  };
 
-  const columns: ColumnDef<IssueItem>[] = [
+  const plannerCheckedCount = Object.values(plannerProps).filter(Boolean).length;
+  const jiraCheckedCount = Object.values(jiraProps).filter(Boolean).length;
+
+  const columns: ColumnDef<AffectedIssueRow>[] = [
     {
       key: 'key',
       label: 'Key',
@@ -159,7 +290,39 @@ export const SyncConfirmModal: React.FC<SyncConfirmModalProps> = ({
         </a>
       ),
     },
-    { key: 'summary', label: 'Issue Name', getValue: (r) => r.summary },
+    {
+      key: 'summary',
+      label: 'Issue Name',
+      getValue: (r) => r.summary,
+      render: (r) => <span className="font-medium block max-w-[210px]">{r.summary}</span>,
+    },
+    {
+      key: 'targetSystems',
+      label: 'Where',
+      getValue: (r) => r.targetSystems,
+      render: (r) => (
+        <span className="px-2 py-0.5 rounded text-[10px] font-semibold aether-subtle whitespace-nowrap">
+          {r.targetSystems}
+        </span>
+      ),
+    },
+    {
+      key: 'changes',
+      label: 'Changes (Old → New)',
+      getValue: (r) => r.changes.map((c) => `${c.field}: ${c.oldVal} -> ${c.newVal}`).join('; '),
+      render: (r) => (
+        <div className="space-y-1 min-w-[220px]">
+          {r.changes.map((c, idx) => (
+            <div key={idx} className="text-[11px] leading-snug">
+              <span className="text-[var(--ink-muted)] font-medium">{c.field}: </span>
+              <span className="text-[var(--status-red)] line-through font-mono">{c.oldVal}</span>
+              <span className="mx-1 text-[var(--ink-muted)]">→</span>
+              <span className="text-[var(--status-green)] font-semibold font-mono">{c.newVal}</span>
+            </div>
+          ))}
+        </div>
+      ),
+    },
     {
       key: 'start_date',
       label: 'Start Date',
@@ -213,7 +376,6 @@ export const SyncConfirmModal: React.FC<SyncConfirmModalProps> = ({
           </div>
 
           <div className="p-6 space-y-5 text-xs">
-            {/* Direction Selector */}
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-medium text-[var(--ink-muted)]">Sync Direction:</span>
               <div className="flex items-center p-0.5 rounded-xl aether-subtle">
@@ -238,16 +400,32 @@ export const SyncConfirmModal: React.FC<SyncConfirmModalProps> = ({
               </div>
             </div>
 
-            {/* 2-Column Property Mapping Checkboxes */}
+            {/* 2-Column Property Mapping Checkboxes with Tri-State Select All */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="p-4 rounded-xl aether-subtle space-y-2.5">
-                <h4 className="font-semibold text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
-                  Teams Planner Properties
-                </h4>
+              <div
+                className={`p-4 rounded-xl aether-subtle space-y-2.5 transition ${
+                  plannerDisabled ? 'opacity-45' : ''
+                }`}
+              >
+                <div className="pb-2 border-b border-[var(--border-hairline)]">
+                  <TriStateCheckbox
+                    checkedCount={plannerCheckedCount}
+                    totalCount={PLANNER_PROPS.length}
+                    disabled={plannerDisabled}
+                    label="Teams Planner Properties"
+                    onToggleAll={() => toggleAll('planner')}
+                  />
+                </div>
                 {PLANNER_PROPS.map((p) => (
-                  <label key={`p-${p.id}`} className="flex items-start gap-2.5 cursor-pointer">
+                  <label
+                    key={`p-${p.id}`}
+                    className={`flex items-start gap-2.5 ${
+                      plannerDisabled ? 'cursor-not-allowed' : 'cursor-pointer'
+                    }`}
+                  >
                     <input
                       type="checkbox"
+                      disabled={plannerDisabled}
                       checked={plannerProps[p.id]}
                       onChange={() => toggleProp('planner', p.id)}
                       className="rounded mt-0.5"
@@ -260,14 +438,30 @@ export const SyncConfirmModal: React.FC<SyncConfirmModalProps> = ({
                 ))}
               </div>
 
-              <div className="p-4 rounded-xl aether-subtle space-y-2.5">
-                <h4 className="font-semibold text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
-                  Jira Cloud Properties
-                </h4>
+              <div
+                className={`p-4 rounded-xl aether-subtle space-y-2.5 transition ${
+                  jiraDisabled ? 'opacity-45' : ''
+                }`}
+              >
+                <div className="pb-2 border-b border-[var(--border-hairline)]">
+                  <TriStateCheckbox
+                    checkedCount={jiraCheckedCount}
+                    totalCount={JIRA_PROPS.length}
+                    disabled={jiraDisabled}
+                    label="Jira Cloud Properties"
+                    onToggleAll={() => toggleAll('jira')}
+                  />
+                </div>
                 {JIRA_PROPS.map((p) => (
-                  <label key={`j-${p.id}`} className="flex items-start gap-2.5 cursor-pointer">
+                  <label
+                    key={`j-${p.id}`}
+                    className={`flex items-start gap-2.5 ${
+                      jiraDisabled ? 'cursor-not-allowed' : 'cursor-pointer'
+                    }`}
+                  >
                     <input
                       type="checkbox"
+                      disabled={jiraDisabled}
                       checked={jiraProps[p.id]}
                       onChange={() => toggleProp('jira', p.id)}
                       className="rounded mt-0.5"
@@ -281,17 +475,16 @@ export const SyncConfirmModal: React.FC<SyncConfirmModalProps> = ({
               </div>
             </div>
 
-            {/* Dynamic Affected Issues Summary & Link */}
             <div className="p-4 rounded-xl aether-subtle flex items-center justify-between">
               <span>
-                <strong>{affectedIssues.length}</strong> issue(s) differ on the selected properties and will be updated.
+                <strong>{affectedRows.length}</strong> issue(s) differ on the selected properties and will be updated.
               </span>
               <button
                 type="button"
                 onClick={() => setShowAffectedPopup(true)}
                 className="font-semibold text-[var(--status-blue)] hover:underline cursor-pointer"
               >
-                View {affectedIssues.length} affected issues →
+                View {affectedRows.length} affected issues →
               </button>
             </div>
           </div>
@@ -301,14 +494,14 @@ export const SyncConfirmModal: React.FC<SyncConfirmModalProps> = ({
               Cancel
             </button>
             <button
-              disabled={selectedPropList.length === 0}
+              disabled={activePropsSet.size === 0}
               onClick={() => {
-                onConfirm(direction, selectedPropList);
+                onConfirm(direction, Array.from(activePropsSet));
                 onClose();
               }}
               className="px-4 py-2 rounded-lg bg-[var(--ink)] text-[var(--canvas)] font-medium hover:opacity-90 disabled:opacity-40 cursor-pointer"
             >
-              Confirm &amp; Sync ({affectedIssues.length})
+              Confirm &amp; Sync ({affectedRows.length})
             </button>
           </div>
         </motion.div>
@@ -321,13 +514,19 @@ export const SyncConfirmModal: React.FC<SyncConfirmModalProps> = ({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="aether-card w-full max-w-5xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh]"
+            className="aether-card w-full max-w-6xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[88vh]"
           >
             <div className="prism-hairline" />
             <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--border-hairline)]">
-              <h3 className="font-serif-display text-xl font-semibold">
-                Affected Issues Preview ({affectedIssues.length})
-              </h3>
+              <div>
+                <h3 className="font-serif-display text-xl font-semibold">
+                  Affected Issues Preview ({affectedRows.length})
+                </h3>
+                <p className="text-xs text-[var(--ink-muted)] mt-0.5">
+                  <span className="text-[var(--status-red)] font-semibold">Red</span> = Old Value to be replaced &bull;{' '}
+                  <span className="text-[var(--status-green)] font-semibold">Green</span> = New Value
+                </p>
+              </div>
               <button
                 onClick={() => setShowAffectedPopup(false)}
                 className="p-1.5 rounded-lg hover:bg-[var(--surface-subtle)] cursor-pointer"
@@ -337,7 +536,7 @@ export const SyncConfirmModal: React.FC<SyncConfirmModalProps> = ({
             </div>
             <div className="p-6 overflow-y-auto flex-1">
               <SortableFilterTable
-                rows={affectedIssues}
+                rows={affectedRows}
                 columns={columns}
                 rowKey={(r) => r.key}
                 emptyMessage="No issues differ for the currently checked properties."
