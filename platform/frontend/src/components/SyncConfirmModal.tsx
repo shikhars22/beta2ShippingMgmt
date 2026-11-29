@@ -594,6 +594,28 @@ export const SyncConfirmModal: React.FC<SyncConfirmModalProps> = ({
                 emptyMessage="No issues differ for the currently checked properties."
               />
             </div>
+            <div className="px-6 py-4 border-t border-[var(--border-hairline)] flex items-center justify-end gap-2 text-xs">
+              <button
+                onClick={() => {
+                  setShowAffectedPopup(false);
+                  onClose();
+                }}
+                className="px-4 py-2 rounded-lg aether-subtle font-medium cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                disabled={refreshing || activePropsSet.size === 0}
+                onClick={() => {
+                  setShowAffectedPopup(false);
+                  onConfirm(direction, Array.from(activePropsSet));
+                  onClose();
+                }}
+                className="px-4 py-2 rounded-lg bg-[var(--ink)] text-[var(--canvas)] font-medium hover:opacity-90 disabled:opacity-40 cursor-pointer"
+              >
+                {refreshing ? 'Refreshing Cache...' : `Confirm & Sync (${affectedRows.length})`}
+              </button>
+            </div>
           </div>
         </div>
       )}
