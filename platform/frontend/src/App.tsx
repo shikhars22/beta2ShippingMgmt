@@ -823,17 +823,17 @@ export default function App() {
         ) : null}
       </main>
 
-      <footer className="aether-card fixed bottom-0 left-0 right-0 z-30 border-x-0 border-b-0 h-11 px-4 sm:px-6 flex items-center justify-between text-[11px] font-mono text-[var(--ink-muted)]">
-        <div className="flex items-center gap-4 overflow-x-auto whitespace-nowrap">
-          <span><kbd className="px-1.5 py-0.5 rounded aether-subtle font-bold">J/K</kbd> Task</span>
-          <span><kbd className="px-1.5 py-0.5 rounded aether-subtle font-bold">Enter</kbd> Inspect</span>
-          <span><kbd className="px-1.5 py-0.5 rounded aether-subtle font-bold">1-5</kbd> Sections</span>
-          <span><kbd className="px-1.5 py-0.5 rounded aether-subtle font-bold">C/E</kbd> Collapse/Expand</span>
-          <span><kbd className="px-1.5 py-0.5 rounded aether-subtle font-bold">W/F/G</kbd> Filter</span>
-          <span><kbd className="px-1.5 py-0.5 rounded aether-subtle font-bold">T</kbd> Theme</span>
-          <span><kbd className="px-1.5 py-0.5 rounded aether-subtle font-bold">?</kbd> Shortcuts</span>
+      <footer className="aether-card fixed bottom-0 left-0 right-0 z-30 border-x-0 border-b-0 min-h-10 py-2 px-4 sm:px-6 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-[var(--ink-muted)]">
+        <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1">
+          <span className="inline-flex items-center gap-1"><kbd className="inline-flex items-center px-1.5 py-0.5 leading-none rounded aether-subtle font-bold">J/K</kbd> Task</span>
+          <span className="inline-flex items-center gap-1"><kbd className="inline-flex items-center px-1.5 py-0.5 leading-none rounded aether-subtle font-bold">Enter</kbd> Inspect</span>
+          <span className="inline-flex items-center gap-1"><kbd className="inline-flex items-center px-1.5 py-0.5 leading-none rounded aether-subtle font-bold">1-5</kbd> Sections</span>
+          <span className="inline-flex items-center gap-1"><kbd className="inline-flex items-center px-1.5 py-0.5 leading-none rounded aether-subtle font-bold">C/E</kbd> Collapse/Expand</span>
+          <span className="inline-flex items-center gap-1"><kbd className="inline-flex items-center px-1.5 py-0.5 leading-none rounded aether-subtle font-bold">W/F/G</kbd> Filter</span>
+          <span className="inline-flex items-center gap-1"><kbd className="inline-flex items-center px-1.5 py-0.5 leading-none rounded aether-subtle font-bold">T</kbd> Theme</span>
+          <span className="inline-flex items-center gap-1"><kbd className="inline-flex items-center px-1.5 py-0.5 leading-none rounded aether-subtle font-bold">?</kbd> Shortcuts</span>
         </div>
-        <span className="hidden md:inline text-[10px]">Phase 2 Queued: SharePoint Work Tracker</span>
+        <span className="hidden lg:inline text-[10px] shrink-0">Phase 2 Queued: SharePoint Work Tracker</span>
       </footer>
 
       <ReportModal open={reportOpen} onClose={() => setReportOpen(false)} projectId={activeProjectId} viewMode={viewMode} />
