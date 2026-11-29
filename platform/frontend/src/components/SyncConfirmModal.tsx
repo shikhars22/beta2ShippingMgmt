@@ -31,6 +31,7 @@ interface AffectedIssueRow extends IssueItem {
 
 interface SyncConfirmModalProps {
   open: boolean;
+  refreshing?: boolean;
   issues: IssueItem[];
   plannerTasks: PlannerTaskLite[];
   onClose: () => void;
@@ -93,6 +94,7 @@ const TriStateCheckbox: React.FC<{
 
 export const SyncConfirmModal: React.FC<SyncConfirmModalProps> = ({
   open,
+  refreshing = false,
   issues,
   plannerTasks,
   onClose,
@@ -397,17 +399,23 @@ export const SyncConfirmModal: React.FC<SyncConfirmModalProps> = ({
               <div className="flex items-center p-0.5 rounded-xl aether-subtle">
                 {(
                   [
-                    { id: 'planner-to-jira', label: 'Planner → Jira (Default)' },
-                    { id: 'jira-to-planner', label: 'Jira → Planner' },
-                    { id: 'both', label: 'Bidirectional' },
+                    { id: 'planner-to-jira', label: 'Planner → Jira (Default)', disabled: false },
+                    { id: 'jira-to-planner', label: 'Jira → Planner', disabled: false },
+                    { id: 'both', label: 'Bidirectional (Soon)', disabled: true },
                   ] as const
                 ).map((d) => (
                   <button
                     key={d.id}
                     type="button"
-                    onClick={() => setDirection(d.id)}
-                    className={`px-3 py-1 rounded-lg font-medium transition cursor-pointer ${
-                      direction === d.id ? 'bg-[var(--ink)] text-[var(--canvas)]' : 'text-[var(--ink-muted)]'
+                    disabled={d.disabled}
+                    title={d.disabled ? 'Bidirectional conflict resolution coming soon' : undefined}
+                    onClick={() => !d.disabled && setDirection(d.id)}
+                    className={`px-3 py-1 rounded-lg font-medium transition ${
+                      d.disabled
+                        ? 'opacity-40 cursor-not-allowed text-[var(--ink-muted)]'
+                        : direction === d.id
+                        ? 'bg-[var(--ink)] text-[var(--canvas)] cursor-pointer'
+                        : 'text-[var(--ink-muted)] cursor-pointer'
                     }`}
                   >
                     {d.label}
@@ -492,13 +500,20 @@ export const SyncConfirmModal: React.FC<SyncConfirmModalProps> = ({
             </div>
 
             <div className="p-4 rounded-xl aether-subtle flex items-center justify-between">
-              <span>
-                <strong>{affectedRows.length}</strong> issue(s) differ on the selected properties and will be updated.
-              </span>
+              {refreshing ? (
+                <span className="text-[var(--status-blue)] font-medium">
+                  Refreshing latest Jira &amp; Teams Planner data into cache...
+                </span>
+              ) : (
+                <span>
+                  <strong>{affectedRows.length}</strong> issue(s) differ on the selected properties and will be updated.
+                </span>
+              )}
               <button
                 type="button"
+                disabled={refreshing}
                 onClick={() => setShowAffectedPopup(true)}
-                className="font-semibold text-[var(--status-blue)] hover:underline cursor-pointer"
+                className="font-semibold text-[var(--status-blue)] hover:underline disabled:opacity-40 cursor-pointer"
               >
                 View {affectedRows.length} affected issues →
               </button>
@@ -510,14 +525,14 @@ export const SyncConfirmModal: React.FC<SyncConfirmModalProps> = ({
               Cancel
             </button>
             <button
-              disabled={activePropsSet.size === 0}
+              disabled={refreshing || activePropsSet.size === 0}
               onClick={() => {
                 onConfirm(direction, Array.from(activePropsSet));
                 onClose();
               }}
               className="px-4 py-2 rounded-lg bg-[var(--ink)] text-[var(--canvas)] font-medium hover:opacity-90 disabled:opacity-40 cursor-pointer"
             >
-              Confirm &amp; Sync ({affectedRows.length})
+              {refreshing ? 'Refreshing Cache...' : `Confirm & Sync (${affectedRows.length})`}
             </button>
           </div>
         </motion.div>

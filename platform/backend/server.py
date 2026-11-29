@@ -625,6 +625,8 @@ def sync_planner_to_jira(project_id: str):
 @app.post("/api/projects/{project_id}/sync")
 def unified_sync(project_id: str, req: UnifiedSyncRequest):
     project = get_project_config(project_id)
+    # Always refresh cache before executing sync so we operate on latest live data
+    build_snapshot_from_live(project, force_full=False)
     logs: list[str] = []
     props = set(req.properties)
 

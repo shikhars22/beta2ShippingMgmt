@@ -391,7 +391,10 @@ export default function App() {
             </button>
 
             <button
-              onClick={() => setSyncModalOpen(true)}
+              onClick={() => {
+                setSyncModalOpen(true);
+                handleRefreshCache(false);
+              }}
               disabled={syncingAction !== null}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl aether-subtle text-xs font-medium hover:opacity-80 disabled:opacity-50 cursor-pointer"
             >
@@ -787,6 +790,7 @@ export default function App() {
       />
       <SyncConfirmModal
         open={syncModalOpen}
+        refreshing={syncingAction === 'refresh'}
         issues={snapshot?.issues || []}
         plannerTasks={snapshot?.planner_tasks || []}
         onClose={() => setSyncModalOpen(false)}
