@@ -78,6 +78,7 @@ export interface ProjectSnapshot {
   project_code: string;
   synced_at: string;
   wave_targets: Record<string, string>;
+  project_phases?: Array<{ order: number; name: string; keywords: string[] }>;
   metrics: {
     total_issues: number;
     planner_tasks_count: number;

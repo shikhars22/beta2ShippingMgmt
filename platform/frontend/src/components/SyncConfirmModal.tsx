@@ -70,8 +70,8 @@ const PLANNER_PROPS = [
 
 const JIRA_PROPS = [
   { id: 'name', label: 'Issue Name / Summary', mapsTo: 'Planner Task Name' },
-  { id: 'start_date', label: 'Planner Start Date', mapsTo: 'Planner Start Date' },
-  { id: 'due_date', label: 'Planner Due Date', mapsTo: 'Planner Due Date' },
+  { id: 'start_date', label: 'Jira Start Date', mapsTo: 'Planner Start Date' },
+  { id: 'due_date', label: 'Jira Due Date', mapsTo: 'Planner Due Date' },
   { id: 'comments', label: 'Jira Comments', mapsTo: 'Planner Task Chat' },
   { id: 'assigned_to', label: 'AssignedTo (Custom Field)', mapsTo: 'Planner Assignee' },
 ];
@@ -636,6 +636,8 @@ export const SyncConfirmModal: React.FC<SyncConfirmModalProps> = ({
                 rows={affectedRows}
                 columns={columns}
                 rowKey={(r) => r.key}
+                defaultSortKey="start_date"
+                defaultSortDir="asc"
                 emptyMessage="No issues differ for the currently checked properties."
               />
             </div>

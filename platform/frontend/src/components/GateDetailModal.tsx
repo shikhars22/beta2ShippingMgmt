@@ -195,6 +195,8 @@ export const GateDetailModal: React.FC<GateDetailModalProps> = ({
               rows={blockers}
               columns={columns}
               rowKey={(r) => r.key}
+              defaultSortKey="start_date"
+              defaultSortDir="asc"
               emptyMessage="No feeding tasks linked to this gate yet."
             />
           </div>

@@ -6,6 +6,7 @@ import { FilterDropdown } from './FilterDropdown';
 
 interface GanttTimelineProps {
   issues: IssueItem[];
+  projectPhases?: Array<{ order: number; name: string; keywords: string[] }>;
   collapsed: boolean;
   onToggleCollapse: () => void;
   waveFilter: string;
@@ -43,6 +44,7 @@ const RGB_STYLES: Record<RGBColor, { bar: string; badge: string; label: string }
 
 export const GanttTimeline: React.FC<GanttTimelineProps> = ({
   issues,
+  projectPhases = [],
   collapsed,
   onToggleCollapse,
   waveFilter,
@@ -86,9 +88,9 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
       .sort((a, b) => (a.start_date || a.due_date || '').localeCompare(b.start_date || b.due_date || ''));
   }, [issues, activeGateFilter, waveFilter, rgbFilter, ownerFilter, onlyGates]);
 
-  // Group filtered tasks under their parent Epic
+  // Group filtered tasks under their parent Epic (sorted by project phase order; tasks sorted by due date asc)
   const epicGroups = useMemo(() => {
-    const groups: Array<{ epic: IssueItem; tasks: IssueItem[]; start: string | null; due: string | null }> = [];
+    const groups: Array<{ epic: IssueItem; tasks: IssueItem[]; start: string | null; due: string | null; phaseOrder: number }> = [];
     const byEpic: Record<string, IssueItem[]> = {};
     filteredTasks.forEach((t) => {
       const pk = t.parent_key || 'OTHER';
@@ -96,8 +98,23 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
       byEpic[pk].push(t);
     });
 
+    const getPhaseOrder = (summary: string) => {
+      const low = summary.toLowerCase();
+      for (const ph of projectPhases) {
+        if (ph.keywords.some((kw) => low.includes(kw.toLowerCase()))) {
+          return ph.order;
+        }
+      }
+      return 999;
+    };
+
+    const sortByDueAsc = (list: IssueItem[]) =>
+      [...list].sort((a, b) =>
+        (a.due_date || a.start_date || '9999-12-31').localeCompare(b.due_date || b.start_date || '9999-12-31')
+      );
+
     epics.forEach((ep) => {
-      const list = byEpic[ep.key] || [];
+      const list = sortByDueAsc(byEpic[ep.key] || []);
       if (list.length === 0) return;
       const starts = list.map((t) => t.start_date || t.due_date).filter(Boolean) as string[];
       const dues = list.map((t) => t.due_date || t.start_date).filter(Boolean) as string[];
@@ -106,11 +123,12 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
         tasks: list,
         start: starts.length ? starts.sort()[0] : ep.start_date,
         due: dues.length ? dues.sort()[dues.length - 1] : ep.due_date,
+        phaseOrder: getPhaseOrder(ep.summary),
       });
     });
 
     if (byEpic['OTHER']?.length) {
-      const list = byEpic['OTHER'];
+      const list = sortByDueAsc(byEpic['OTHER']);
       const starts = list.map((t) => t.start_date || t.due_date).filter(Boolean) as string[];
       const dues = list.map((t) => t.due_date || t.start_date).filter(Boolean) as string[];
       groups.push({
@@ -135,10 +153,25 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
         tasks: list,
         start: starts.length ? starts.sort()[0] : null,
         due: dues.length ? dues.sort()[dues.length - 1] : null,
+        phaseOrder: 1000,
       });
     }
+    groups.sort((a, b) => a.phaseOrder - b.phaseOrder);
     return groups;
-  }, [epics, filteredTasks]);
+  }, [epics, filteredTasks, projectPhases]);
+
+  const allEpicsExpanded = epicGroups.length > 0 && epicGroups.every((g) => !!expandedEpics[g.epic.key]);
+  const toggleAllEpics = () => {
+    if (allEpicsExpanded) {
+      setExpandedEpics({});
+    } else {
+      const next: Record<string, boolean> = {};
+      epicGroups.forEach((g) => {
+        next[g.epic.key] = true;
+      });
+      setExpandedEpics(next);
+    }
+  };
 
   // Auto-expand Epics when a specific filter is active
   useEffect(() => {
@@ -344,7 +377,17 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
           <div className="min-w-[860px]">
             {/* Monthly Header */}
             <div className="grid grid-cols-12 pb-2 mb-1 border-b border-[var(--border-hairline)] text-[11px] font-semibold text-[var(--ink-muted)]">
-              <div className="col-span-4 pr-3">Epic / Work Item</div>
+              <div className="col-span-4 pr-3 flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={toggleAllEpics}
+                  title={allEpicsExpanded ? 'Collapse all epics' : 'Expand all epics'}
+                  className="p-0.5 rounded hover:bg-[var(--surface-subtle)] text-[var(--ink-muted)] hover:text-[var(--ink)] cursor-pointer"
+                >
+                  {allEpicsExpanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
+                </button>
+                <span>Epic / Work Item</span>
+              </div>
               <div className="col-span-8 relative h-5 flex">
                 {monthTicks.map((mt, idx) => (
                   <div
@@ -401,13 +444,44 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                             className="absolute top-0 bottom-0 w-px bg-[var(--border-hairline)] opacity-60"
                           />
                         ))}
-                        {epBar && (
-                          <div
-                            style={epBar}
-                            title={`Epic Window: ${formatDateDMY(grp.start)} → ${formatDateDMY(grp.due)}`}
-                            className="relative h-3 rounded-full bg-[var(--ink)] opacity-25 dark:opacity-35"
-                          />
-                        )}
+                        {epBar && (() => {
+                          const total = grp.tasks.length || 1;
+                          const redCnt = grp.tasks.filter((t) => t.rgb === 'red').length;
+                          const greenCnt = grp.tasks.filter((t) => t.rgb === 'green').length;
+                          const blueCnt = grp.tasks.filter((t) => t.rgb === 'blue').length;
+                          const allDone = grp.tasks.every((t) => t.status === 'Done');
+                          const greenPct = Math.round((greenCnt / total) * 100);
+                          const bluePct = 100 - greenPct;
+
+                          if (redCnt > 0) {
+                            return (
+                              <div
+                                style={epBar}
+                                title={`Epic Window: ${formatDateDMY(grp.start)} → ${formatDateDMY(grp.due)} (${redCnt} Red risk)`}
+                                className="relative h-3 rounded-full bg-[var(--status-red)] opacity-90 shadow-xs"
+                              />
+                            );
+                          }
+                          if (allDone || (greenCnt === 0 && blueCnt > 0)) {
+                            return (
+                              <div
+                                style={epBar}
+                                title={`Epic Window: ${formatDateDMY(grp.start)} → ${formatDateDMY(grp.due)} (100% Done / Future)`}
+                                className="relative h-3 rounded-full bg-[var(--status-blue)] opacity-90 shadow-xs"
+                              />
+                            );
+                          }
+                          return (
+                            <div
+                              style={epBar}
+                              title={`Epic Window: ${formatDateDMY(grp.start)} → ${formatDateDMY(grp.due)} (${greenPct}% Green, ${bluePct}% Blue)`}
+                              className="relative h-3 rounded-full overflow-hidden flex opacity-90 shadow-xs"
+                            >
+                              {greenPct > 0 && <div style={{ width: `${greenPct}%` }} className="h-full bg-[var(--status-green)]" />}
+                              {bluePct > 0 && <div style={{ width: `${bluePct}%` }} className="h-full bg-[var(--status-blue)]" />}
+                            </div>
+                          );
+                        })()}
                       </div>
                     </div>
 
@@ -427,40 +501,41 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                               if (vIdx >= 0) setSelectedIdx(vIdx);
                               setSelectedIssue(iss);
                             }}
-                            className={`grid grid-cols-12 items-center py-2 pl-6 pr-2 cursor-pointer transition rounded-lg ${
+                            className={`grid grid-cols-12 items-center py-1 pl-5 pr-2 cursor-pointer transition rounded-lg ${
                               isSelected
                                 ? 'bg-[var(--surface-subtle)] ring-1 ring-[var(--ink)]/30'
                                 : 'hover:bg-[var(--surface-subtle)]/70'
                             }`}
                           >
-                            <div className="col-span-4 pr-3 min-w-0">
-                              <div className="flex items-center gap-1.5">
+                            <div className="col-span-4 pr-2 min-w-0 flex items-center justify-between gap-2">
+                              <div className="flex items-center gap-1.5 min-w-0">
                                 <a
                                   href={`${JIRA_BROWSE}${iss.key}`}
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   onClick={(e) => e.stopPropagation()}
-                                  className="inline-flex items-center gap-0.5 font-mono text-[11px] font-semibold text-[var(--status-blue)] hover:underline shrink-0"
+                                  className="inline-flex items-center gap-0.5 font-mono text-[10px] font-semibold text-[var(--status-blue)] hover:underline shrink-0"
                                 >
                                   {iss.key}
                                   <ExternalLink className="w-2.5 h-2.5" />
                                 </a>
-                                {iss.flagged && <Flag className="w-3 h-3 text-[var(--status-red)] fill-[var(--status-red)] shrink-0" />}
+                                {iss.flagged && <Flag className="w-2.5 h-2.5 text-[var(--status-red)] fill-[var(--status-red)] shrink-0" />}
                                 {iss.is_gate && (
-                                  <span className="px-1.5 py-0.5 text-[9px] font-semibold uppercase rounded bg-[var(--ink)] text-[var(--canvas)]">
+                                  <span className="px-1 py-0 text-[9px] font-semibold uppercase rounded bg-[var(--ink)] text-[var(--canvas)] shrink-0">
                                     Gate
                                   </span>
                                 )}
+                                <span className="text-[11px] truncate" title={iss.summary}>
+                                  {iss.summary}
+                                </span>
                               </div>
-                              <p className="text-xs truncate mt-0.5" title={iss.summary}>
-                                {iss.summary}
-                              </p>
-                              <p className="text-[10px] text-[var(--ink-muted)] flex items-center gap-1 mt-0.5">
-                                <User className="w-2.5 h-2.5" /> {iss.owner_name} &bull; {iss.status}
-                              </p>
+                              <span className="text-[10px] text-[var(--ink-muted)] inline-flex items-center gap-1 shrink-0 whitespace-nowrap">
+                                <User className="w-2.5 h-2.5" />
+                                {iss.owner_name.split(' ')[0]} &bull; {iss.status}
+                              </span>
                             </div>
 
-                            <div className="col-span-8 relative h-7 flex flex-col justify-center">
+                            <div className="col-span-8 relative h-5 flex flex-col justify-center">
                               {monthTicks.map((mt, mIdx) => (
                                 <div
                                   key={mIdx}
@@ -472,7 +547,7 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                                 <div
                                   style={jiraPos}
                                   title={`Jira: ${formatDateDMY(iss.start_date)} → ${formatDateDMY(iss.due_date)}`}
-                                  className={`relative h-3 rounded-full ${style.bar} opacity-90 shadow-xs`}
+                                  className={`relative h-2 rounded-full ${style.bar} opacity-90 shadow-xs`}
                                 />
                               )}
                               {plannerPos && (

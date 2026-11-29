@@ -79,6 +79,7 @@ export default function App() {
   const [selectedGateModal, setSelectedGateModal] = useState<GateItem | null>(null);
   const [syncModalOpen, setSyncModalOpen] = useState(false);
   const [rebuildConfirmOpen, setRebuildConfirmOpen] = useState(false);
+  const [ownerTasksModal, setOwnerTasksModal] = useState<{ title: string; issues: IssueItem[] } | null>(null);
 
   const [collapsed, setCollapsed] = useState<Record<SectionKey, boolean>>({
     kpis: false,
@@ -205,10 +206,17 @@ export default function App() {
         if (selectedGateModal) { setSelectedGateModal(null); e.preventDefault(); return; }
         if (syncModalOpen) { setSyncModalOpen(false); e.preventDefault(); return; }
         if (rebuildConfirmOpen) { setRebuildConfirmOpen(false); e.preventDefault(); return; }
+        if (ownerTasksModal) { setOwnerTasksModal(null); e.preventDefault(); return; }
       }
 
       const target = e.target as HTMLElement;
       if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable) {
+        return;
+      }
+
+      if (e.key.toLowerCase() === 't') {
+        e.preventDefault();
+        setDarkMode((d) => !d);
         return;
       }
 
@@ -218,7 +226,7 @@ export default function App() {
         return;
       }
 
-      if (shortcutsOpen || reportOpen || selectedGateModal || syncModalOpen || rebuildConfirmOpen) return;
+      if (shortcutsOpen || reportOpen || selectedGateModal || syncModalOpen || rebuildConfirmOpen || ownerTasksModal) return;
 
       switch (e.key.toLowerCase()) {
         case 'j':
@@ -298,7 +306,7 @@ export default function App() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [shortcutsOpen, reportOpen, selectedGateModal, syncModalOpen, rebuildConfirmOpen, handleRefreshCache, showToast]);
+  }, [shortcutsOpen, reportOpen, selectedGateModal, syncModalOpen, rebuildConfirmOpen, ownerTasksModal, handleRefreshCache, showToast]);
 
   const groupedGates = useMemo(() => {
     const groups: Array<{ stage: string; items: GateItem[] }> = [];
@@ -314,22 +322,122 @@ export default function App() {
     return groups;
   }, [snapshot?.gates]);
 
+  const openOwnerTasks = (ownerName: string, kind: 'total' | 'done' | 'wave1' | 'wave2' | 'overdue') => {
+    const todayIso = new Date().toISOString().slice(0, 10);
+    const base = (snapshot?.issues || []).filter(
+      (i) => i.issuetype !== 'Sub-task' && i.owner_name === ownerName
+    );
+    const filtered = base.filter((i) => {
+      if (kind === 'done') return i.status === 'Done';
+      if (kind === 'wave1') return i.wave === 'Wave 1';
+      if (kind === 'wave2') return i.wave === 'Wave 2';
+      if (kind === 'overdue') return i.status !== 'Done' && !!i.due_date && i.due_date < todayIso;
+      return true;
+    });
+    const labels: Record<typeof kind, string> = {
+      total: 'All Assigned Tasks',
+      done: 'Completed Tasks',
+      wave1: 'Wave 1 Tasks',
+      wave2: 'Wave 2 Tasks',
+      overdue: 'Overdue Tasks',
+    };
+    setOwnerTasksModal({ title: `${ownerName} — ${labels[kind]} (${filtered.length})`, issues: filtered });
+  };
+
+  const ownerTaskColumns: ColumnDef<IssueItem>[] = [
+    {
+      key: 'key',
+      label: 'Key',
+      getValue: (i) => i.key,
+      render: (i) => (
+        <a
+          href={`${JIRA_BROWSE}${i.key}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-mono font-semibold text-[var(--status-blue)] hover:underline inline-flex items-center gap-1"
+        >
+          {i.key}
+          <ExternalLink className="w-2.5 h-2.5" />
+        </a>
+      ),
+    },
+    { key: 'summary', label: 'Task', getValue: (i) => i.summary, render: (i) => <span className="font-medium">{i.summary}</span> },
+    { key: 'wave', label: 'Wave', getValue: (i) => i.wave },
+    { key: 'status', label: 'Status', getValue: (i) => i.status },
+    {
+      key: 'start_date',
+      label: 'Start Date',
+      getValue: (i) => formatDateDMY(i.start_date),
+      sortValue: (i) => i.start_date || '9999-12-31',
+    },
+    {
+      key: 'due_date',
+      label: 'Due Date',
+      getValue: (i) => formatDateDMY(i.due_date),
+      sortValue: (i) => i.due_date || '9999-12-31',
+    },
+  ];
+
   const ownerColumns: ColumnDef<OwnerStat>[] = [
     { key: 'name', label: 'Owner', getValue: (o) => o.name, render: (o) => <span className="font-semibold">{o.name}</span> },
     { key: 'role', label: 'Role / Domain', getValue: (o) => o.role, render: (o) => <span className="text-[var(--ink-muted)]">{o.role}</span> },
-    { key: 'total', label: 'Total', align: 'center', getValue: (o) => o.total, render: (o) => <span className="font-mono">{o.total}</span> },
-    { key: 'done', label: 'Done', align: 'center', getValue: (o) => o.done, render: (o) => <span className="font-mono text-[var(--status-blue)]">{o.done}</span> },
-    { key: 'wave1', label: 'Wave 1', align: 'center', getValue: (o) => o.wave1, render: (o) => <span className="font-mono">{o.wave1}</span> },
-    { key: 'wave2', label: 'Wave 2', align: 'center', getValue: (o) => o.wave2, render: (o) => <span className="font-mono">{o.wave2}</span> },
+    {
+      key: 'total',
+      label: 'Total',
+      align: 'center',
+      getValue: (o) => o.total,
+      render: (o) => (
+        <button type="button" onClick={() => openOwnerTasks(o.name, 'total')} className="font-mono hover:underline hover:text-[var(--status-blue)] cursor-pointer px-1.5 py-0.5 rounded hover:bg-[var(--surface-subtle)]">
+          {o.total}
+        </button>
+      ),
+    },
+    {
+      key: 'done',
+      label: 'Done',
+      align: 'center',
+      getValue: (o) => o.done,
+      render: (o) => (
+        <button type="button" onClick={() => openOwnerTasks(o.name, 'done')} className="font-mono text-[var(--status-blue)] hover:underline cursor-pointer px-1.5 py-0.5 rounded hover:bg-[var(--surface-subtle)]">
+          {o.done}
+        </button>
+      ),
+    },
+    {
+      key: 'wave1',
+      label: 'Wave 1',
+      align: 'center',
+      getValue: (o) => o.wave1,
+      render: (o) => (
+        <button type="button" onClick={() => openOwnerTasks(o.name, 'wave1')} className="font-mono hover:underline hover:text-[var(--status-blue)] cursor-pointer px-1.5 py-0.5 rounded hover:bg-[var(--surface-subtle)]">
+          {o.wave1}
+        </button>
+      ),
+    },
+    {
+      key: 'wave2',
+      label: 'Wave 2',
+      align: 'center',
+      getValue: (o) => o.wave2,
+      render: (o) => (
+        <button type="button" onClick={() => openOwnerTasks(o.name, 'wave2')} className="font-mono hover:underline hover:text-[var(--status-blue)] cursor-pointer px-1.5 py-0.5 rounded hover:bg-[var(--surface-subtle)]">
+          {o.wave2}
+        </button>
+      ),
+    },
     {
       key: 'overdue',
       label: 'Overdue',
       align: 'center',
       getValue: (o) => o.overdue,
       render: (o) => (
-        <span className={`font-mono ${o.overdue > 0 ? 'text-[var(--status-red)] font-bold' : 'text-[var(--status-green)]'}`}>
+        <button
+          type="button"
+          onClick={() => openOwnerTasks(o.name, 'overdue')}
+          className={`font-mono hover:underline cursor-pointer px-1.5 py-0.5 rounded hover:bg-[var(--surface-subtle)] ${o.overdue > 0 ? 'text-[var(--status-red)] font-bold' : 'text-[var(--status-green)]'}`}
+        >
           {o.overdue}
-        </span>
+        </button>
       ),
     },
   ];
@@ -561,8 +669,25 @@ export default function App() {
                 </span>
               </button>
 
-              {!collapsed.gates && (
-                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 mt-4 pt-4 border-t border-[var(--border-hairline)]">
+              {!collapsed.gates && (() => {
+                const totalGateFeeders = (snapshot?.gates || []).reduce((acc, g) => acc + (g.total_feeders || 0), 0);
+                const doneGateFeeders = (snapshot?.gates || []).reduce((acc, g) => acc + (g.done_feeders || 0), 0);
+                const overallGatePct = totalGateFeeders ? Math.round((doneGateFeeders / totalGateFeeders) * 100) : 0;
+                return (
+                <div className="mt-4 pt-4 border-t border-[var(--border-hairline)] space-y-4">
+                  <div className="p-3 rounded-xl aether-subtle">
+                    <div className="flex items-center justify-between text-xs mb-1.5">
+                      <span className="font-semibold">Overall Gate Readiness ({doneGateFeeders}/{totalGateFeeders} Feeders)</span>
+                      <span className="font-mono font-bold">{overallGatePct}%</span>
+                    </div>
+                    <div className="h-2 rounded-full bg-[var(--surface-card)] overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-[var(--status-green)] transition-all"
+                        style={{ width: `${overallGatePct}%` }}
+                      />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                   {groupedGates.map((grp) => {
                     const style = STAGE_GROUP_STYLES[grp.stage] || { label: grp.stage, tint: 'aether-subtle' };
                     const avgPct = Math.round(
@@ -639,13 +764,16 @@ export default function App() {
                       </div>
                     );
                   })}
+                  </div>
                 </div>
-              )}
+                );
+              })()}
             </section>
 
             {/* Section 3: Collapsible Interactive Gantt */}
             <GanttTimeline
               issues={snapshot.issues}
+              projectPhases={snapshot.project_phases}
               collapsed={collapsed.gantt}
               onToggleCollapse={() => toggleSection('gantt')}
               waveFilter={waveFilter}
@@ -866,6 +994,38 @@ export default function App() {
           handleRefreshCache(true);
         }}
       />
+      {ownerTasksModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
+          onClick={() => setOwnerTasksModal(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="aether-card w-full max-w-5xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh]"
+          >
+            <div className="prism-hairline" />
+            <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--border-hairline)]">
+              <h3 className="font-serif-display text-xl font-semibold">{ownerTasksModal.title}</h3>
+              <button
+                onClick={() => setOwnerTasksModal(null)}
+                className="p-1.5 rounded-lg hover:bg-[var(--surface-subtle)] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-6 overflow-y-auto flex-1">
+              <SortableFilterTable
+                rows={ownerTasksModal.issues}
+                columns={ownerTaskColumns}
+                rowKey={(i) => i.key}
+                defaultSortKey="start_date"
+                defaultSortDir="asc"
+                emptyMessage="No tasks match this selection."
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

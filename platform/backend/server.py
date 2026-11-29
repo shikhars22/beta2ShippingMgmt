@@ -592,12 +592,21 @@ def build_snapshot_from_live(project: dict[str, Any], force_full: bool = False) 
     ]
     jira_dups.sort(key=lambda d: d["summary"].lower())
 
+    phases_file = BASE_DIR / "config" / "project_phases.json"
+    project_phases = []
+    if phases_file.exists():
+        try:
+            project_phases = json.loads(phases_file.read_text(encoding="utf-8")).get("phases", [])
+        except Exception:
+            project_phases = []
+
     snapshot = {
         "project_id": project["id"],
         "project_name": project["name"],
         "project_code": project["code"],
         "synced_at": datetime.now(timezone.utc).isoformat(),
         "wave_targets": project.get("wave_targets", {}),
+        "project_phases": project_phases,
         "metrics": {
             "total_issues": core_issue_count,
             "planner_tasks_count": len(planner_tasks),
@@ -802,6 +811,8 @@ def unified_sync(project_id: str, req: UnifiedSyncRequest):
 
     if req.direction in ("jira-to-planner", "both"):
         logs.append(_run_repo_script("create_missing_planner_tasks.py")["stdout"])
+        if "start_date" in props or "due_date" in props:
+            logs.append(_run_repo_script("sync_jira_dates_to_planner.py")["stdout"])
         if "assigned_to" in props:
             logs.append(_run_repo_script("reassign_planner_tasks_to_owners.py")["stdout"])
         if "comments" in props:

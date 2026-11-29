@@ -18,6 +18,8 @@ interface SortableFilterTableProps<T> {
   columns: ColumnDef<T>[];
   rowKey: (row: T) => string;
   emptyMessage?: string;
+  defaultSortKey?: string;
+  defaultSortDir?: SortDir;
 }
 
 export function SortableFilterTable<T>({
@@ -25,9 +27,11 @@ export function SortableFilterTable<T>({
   columns,
   rowKey,
   emptyMessage = 'No matching rows.',
+  defaultSortKey,
+  defaultSortDir = 'asc',
 }: SortableFilterTableProps<T>) {
-  const [sortKey, setSortKey] = useState<string | null>(null);
-  const [sortDir, setSortDir] = useState<SortDir>(null);
+  const [sortKey, setSortKey] = useState<string | null>(defaultSortKey ?? null);
+  const [sortDir, setSortDir] = useState<SortDir>(defaultSortKey ? defaultSortDir : null);
   const [colFilters, setColFilters] = useState<Record<string, Set<string>>>({});
   const [openFilterCol, setOpenFilterCol] = useState<string | null>(null);
   const [dropdownPos, setDropdownPos] = useState<{ top: number; left: number } | null>(null);

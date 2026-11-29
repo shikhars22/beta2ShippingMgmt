@@ -1,0 +1,40 @@
+{
+  "description": "Canonical project phase order for Epic sorting in the Gantt chart across all projects.",
+  "phases": [
+    {
+      "order": 1,
+      "name": "Product definition and requirements",
+      "keywords": ["definition", "requirement", "scope", "prd", "spec"]
+    },
+    {
+      "order": 2,
+      "name": "Feasibility and system architecture",
+      "keywords": ["feasibility", "architecture", "system", "concept"]
+    },
+    {
+      "order": 3,
+      "name": "Engineering and design",
+      "keywords": ["engineering", "design", "cad", "drawing", "cleanroom", "facility"]
+    },
+    {
+      "order": 4,
+      "name": "Product realization",
+      "keywords": ["realize", "realization", "buy", "make", "procure", "manufacture", "mfg", "quality"]
+    },
+    {
+      "order": 5,
+      "name": "Cleaning",
+      "keywords": ["clean", "cleaning", "ultrasonic"]
+    },
+    {
+      "order": 6,
+      "name": "Packaging",
+      "keywords": ["packag", "packing", "box", "foam", "crate", "psi"]
+    },
+    {
+      "order": 7,
+      "name": "Shipping",
+      "keywords": ["ship", "dispatch", "delivery", "closeout", "logistics"]
+    }
+  ]
+}
