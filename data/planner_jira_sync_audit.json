@@ -1,67 +1,179 @@
 {
-  "timestamp": "2026-11-28T14:28:55Z",
+  "timestamp": "2026-11-29T00:33:03Z",
   "plan_id": "Z63IUvYBBkOqxD-6kzWT7-EAFK0m",
-  "total_unique_tasks_in_planner": 72,
-  "deleted_redundant_tasks": [
+  "total_jira_issues": 77,
+  "planner_created_count": 34,
+  "jira_updated_count": 34,
+  "created_tasks": [
     {
-      "id": "AdG8mcWTIEe3vFkaejUILeEAAljw",
-      "key": "B2S-38",
-      "title": "Check for suppliers if rework is required",
-      "reason": "Duplicate of 'If rework is required, check for suppliers.'"
-    },
-    {
-      "id": "hX1wVSdqXUC5QVTnx6ra1-EAGzXE",
-      "key": "B2S-39",
-      "title": "Identify common and usable parts between Beta 1 and Beta 2",
-      "reason": "Duplicate of 'Figure out common parts of beta 1 and beta 2...'"
-    },
-    {
-      "id": "t2b2qN18806twz-KyCpRGeEAE0D9",
-      "key": "B2S-34",
-      "title": "Establish inventory management system for incoming parts",
-      "reason": "Duplicate of 'Need to figure out inventory management. We need a system.'"
-    },
-    {
-      "id": "vj2NNpnDZk6cQlcAba-cD-EAFZRf",
-      "key": "B2S-67",
-      "title": "Initiate supplier quotes and talks for affected parts",
-      "reason": "Duplicate of 'Initiate supplier quotes and talks for unchanged & affected parts'"
-    },
-    {
-      "id": "RHxr0uWXrEqcVn0QRwoCPeEACjWz",
       "key": "B2S-2",
-      "title": "Complete packaging of parts",
-      "reason": "Jira Epic container, redundant with module packaging tasks"
+      "planner_id": "shmBdLn9xESSO3UNrCICBuEAEG7z",
+      "summary": "Complete packaging of parts"
     },
     {
-      "id": "WMwLh5Y8X0Ck05EkChkg2-EAG7Bg",
+      "key": "B2S-58",
+      "planner_id": "vYGmIecCbEu-2J767YL6iOEAAqWN",
+      "summary": "Package Wave 1 assemblies into modules and shipping boxes - W1"
+    },
+    {
+      "key": "B2S-59",
+      "planner_id": "1ebbTvXceUyZfhmimZvEvOEAE0KB",
+      "summary": "Figure out the number of processes to be documented as well. "
+    },
+    {
+      "key": "B2S-64",
+      "planner_id": "lw_ZtycDn0aXy2UhvKou0uEABljr",
+      "summary": "Develop the process for shipping"
+    },
+    {
+      "key": "B2S-74",
+      "planner_id": "X2JT533svk6KalWu6za_7uEAGWBK",
+      "summary": "[GATE 6A] Sign Off on Wave 1 Pre-Shipment Inspection (PSI) - W1"
+    },
+    {
+      "key": "B2S-80",
+      "planner_id": "8-9YXmifSUeLTsuBwyC3k-EAGt4j",
+      "summary": "Package Wave 2 custom assemblies and complete final crating - W2"
+    },
+    {
+      "key": "B2S-81",
+      "planner_id": "MCF-CuLqJESpWOOfl6xqGOEACR2R",
+      "summary": "[GATE 6B] Sign Off on Final Pre-Shipment Inspection (PSI) and Closeout - W2"
+    },
+    {
       "key": "B2S-3",
-      "title": "Complete cleaning of parts",
-      "reason": "Jira Epic container, redundant with ultrasonic cleaning tasks"
+      "planner_id": "9YgWFvmMDUecUNh3SIkJzOEAEzVP",
+      "summary": "Complete cleaning of parts"
     },
     {
-      "id": "TZUVAGOe10OoqLKiAWMUIOEAGSCX",
+      "key": "B2S-57",
+      "planner_id": "QDkMGrHmF0eG_LVn3JGybOEAHtDR",
+      "summary": "Clean and bag Wave 1 parts (No Changes, Lead Time <= 1.5 Mo) - W1"
+    },
+    {
+      "key": "B2S-73",
+      "planner_id": "P1DWzox6FkiEaDAkoNWaE-EABjem",
+      "summary": "[GATE 5A] Sign Off on Wave 1 Part Cleanliness and Double Bagging - W1"
+    },
+    {
+      "key": "B2S-78",
+      "planner_id": "Rqu0Ic8JcESBAj3zfdrcx-EAFLuY",
+      "summary": "Clean and bag Wave 2 parts (Customer-Modified & Long-Lead Parts) - W2"
+    },
+    {
+      "key": "B2S-79",
+      "planner_id": "FkUy538xg0WCxYy0dh1ieOEAHU0c",
+      "summary": "[GATE 5B] Sign Off on Wave 2 Part Cleanliness and Final Integration - W2"
+    },
+    {
       "key": "B2S-4",
-      "title": "Ensure engineering readiness",
-      "reason": "Jira Epic container, redundant with CAD/drawings tasks"
+      "planner_id": "-XLZjUr8_0GILJxQvqqzw-EAC60x",
+      "summary": "Ensure engineering readiness"
     },
     {
-      "id": "Ae58l7WVKkeCk2uueW3I_uEAGJ51",
+      "key": "B2S-39",
+      "planner_id": "e-afOrTRTEeTf9uY5U6WKuEACFf9",
+      "summary": "Identify common and usable parts between Beta 1 and Beta 2"
+    },
+    {
+      "key": "B2S-62",
+      "planner_id": "9RLw_IPEsEe9rngSqyERLuEAGH-8",
+      "summary": "Rectify hardware issues (Laptop) for Abhijit"
+    },
+    {
+      "key": "B2S-66",
+      "planner_id": "uhGhNQtXZkebAbIwRdJv6uEAGElV",
+      "summary": "Update CAD regarding the helium line assembly change"
+    },
+    {
+      "key": "B2S-69",
+      "planner_id": "WkT05uCgNkWf2MA9mZ3c_-EADtEx",
+      "summary": "[GATE 1] Freeze Baseline Design, Specs, and BOMs - W1"
+    },
+    {
       "key": "B2S-5",
-      "title": "Realize the product (Buy or Make)",
-      "reason": "Jira Epic container, redundant with procurement tasks"
+      "planner_id": "2xoCdXOb_Eyvg7mM5f0XMuEAEEXT",
+      "summary": "Realize the product (Buy or Make)"
     },
     {
-      "id": "SnQab-5mnEKSI2qXyfJ5J-EADw55",
+      "key": "B2S-34",
+      "planner_id": "GTF3tSyuP0SwBGtGFhhZJOEAG4Ur",
+      "summary": "Establish inventory management system for incoming parts"
+    },
+    {
+      "key": "B2S-38",
+      "planner_id": "uBib9hMwXUOOJgvtqePJDuEABgR9",
+      "summary": "Check for suppliers if rework is required"
+    },
+    {
+      "key": "B2S-56",
+      "planner_id": "9DqcqmJAtUmkDg4K1imoC-EAE780",
+      "summary": "Ensure quality of MFG & bought parts"
+    },
+    {
+      "key": "B2S-60",
+      "planner_id": "barTLPb0gkah2m79-q8W3OEAHWmx",
+      "summary": "Procure Wave 1 parts (No Changes, Lead Time <= 1.5 Mo) - W1"
+    },
+    {
+      "key": "B2S-67",
+      "planner_id": "yB46rzvFTUiij8xEQSU3E-EAGwYM",
+      "summary": "Initiate supplier quotes and talks for affected parts"
+    },
+    {
+      "key": "B2S-70",
+      "planner_id": "f585zwrEE0ed60NCdPgjp-EABpMq",
+      "summary": "[GATE 2] Freeze Wave 1 & Long-Lead Purchase Orders - W1"
+    },
+    {
+      "key": "B2S-72",
+      "planner_id": "XTJvGRB1fUSmmNy2EdOlROEAD3MC",
+      "summary": "[GATE 4] Stage, Inspect, and Kit Wave 1 Baseline Parts - W1"
+    },
+    {
+      "key": "B2S-77",
+      "planner_id": "Lb420lodfEmiO2ZnktGVBeEAF6O2",
+      "summary": "Procure Wave 2 parts (Customer Changes & Long-Lead > 1.5 Mo) - W2"
+    },
+    {
       "key": "B2S-46",
-      "title": "Construct cleanrooms in the office",
-      "reason": "Jira Epic container, redundant with 'Commence physical site preparation and cleanroom construction'"
+      "planner_id": "ndswnPntV060WdS_gq6lSOEAEBrm",
+      "summary": "Construct cleanrooms in the office"
     },
     {
-      "id": "2Tb_OLqgRkexTN1yMuoU1OEAGNf6",
+      "key": "B2S-50",
+      "planner_id": "ynt6GOLsLEeuxpeah2Kv_uEAHX9J",
+      "summary": "Finalize & document clean room process from vendors"
+    },
+    {
+      "key": "B2S-71",
+      "planner_id": "lZ1wak9XSEqxyh_llmcTTuEAAmAL",
+      "summary": "[GATE 3] Certify Cleanroom Facility & ISO Compliance - W1 & W2"
+    },
+    {
       "key": "B2S-61",
-      "title": "Ship the finalized boxes and packages",
-      "reason": "Jira Epic container, redundant with Wave 1 & Wave 2 shipping tasks"
+      "planner_id": "S5O7QeMQBkGqdmJZh5QtAeEAG_Xs",
+      "summary": "Ship the finalized boxes and packages"
+    },
+    {
+      "key": "B2S-65",
+      "planner_id": "Iz3k47MgaE2JI4kACf4Z1uEABMM_",
+      "summary": "Ship finalized Wave 2 custom packages and complete project dispatch - W2"
+    },
+    {
+      "key": "B2S-75",
+      "planner_id": "YLx64Tfzdky-UouPaAf1geEAEM7Y",
+      "summary": "[SHIPPING GATE 1] Release Dispatch Wave 1 (Fast-Turn Baseline Sub-Assemblies) - W1"
+    },
+    {
+      "key": "B2S-76",
+      "planner_id": "REuJVz5NlkuAntfczZI7P-EAFiFK",
+      "summary": "Ship finalized Wave 1 packages and modules - W1"
+    },
+    {
+      "key": "B2S-82",
+      "planner_id": "4_XDvmYkakunmcoK7fd_R-EAEDiw",
+      "summary": "[SHIPPING GATE 2] Release Final Dispatch Wave 2 and Project Closeout - W2"
     }
   ]
 }
