@@ -68,6 +68,10 @@ class CreateJiraFromPlannerRequest(BaseModel):
     planner_task_ids: list[str]
 
 
+class CreatePlannerFromJiraRequest(BaseModel):
+    jira_keys: list[str]
+
+
 def load_registry() -> dict[str, Any]:
     return json.loads(CONFIG_FILE.read_text(encoding="utf-8"))
 
@@ -909,6 +913,90 @@ def create_jira_from_planner(project_id: str, req: CreateJiraFromPlannerRequest)
             )
             jp_map[jkey] = {"planner_id": pid, "planner_title": title, "jira_summary": title}
             created.append({"key": jkey, "planner_id": pid, "summary": title})
+
+    jp_file.write_text(json.dumps(jp_map, indent=2), encoding="utf-8")
+    snapshot = build_snapshot_from_live(project, force_full=False)
+    return {"status": "ok", "created": created, "snapshot": snapshot}
+
+
+@app.post("/api/projects/{project_id}/create-planner-from-jira")
+def create_planner_from_jira(project_id: str, req: CreatePlannerFromJiraRequest):
+    project = get_project_config(project_id)
+    jira_token = get_jira_token()
+    planner_token = get_planner_token()
+    if not jira_token or not planner_token:
+        raise HTTPException(status_code=400, detail="Jira or Planner credentials missing")
+    if not req.jira_keys:
+        raise HTTPException(status_code=400, detail="No Jira issue keys selected")
+
+    jira_url = project["jira_url"]
+    jira_auth = (project["jira_username"], jira_token)
+    plan_id = project.get("planner_plan_id", "")
+    cf = project["custom_fields"]
+    p_hdrs = {"Authorization": f"Bearer {planner_token}", "Content-Type": "application/json"}
+    owners_by_email = {o["email"].lower(): o for o in project.get("owners", []) if o.get("email")}
+
+    jp_file = BASE_DIR / "config" / "jira_planner_map.json"
+    jp_map: dict[str, Any] = {}
+    if jp_file.exists():
+        try:
+            jp_map = json.loads(jp_file.read_text(encoding="utf-8"))
+        except Exception:
+            jp_map = {}
+
+    hours_msg = (
+        "You can come daily to this task and log your daily hours if it is an ongoing task.\n"
+        "This is not your planned hours. This is actually the hours you spent, the actual hours.\n\n"
+        "For example if it took 1 week for getting a information or completing a task. "
+        "Add an estimate of the actual time completing in task. Like it took only 23 hours out of the week.\n\n"
+        "Please log your hours for this task:\n"
+        "Use the format: 2w 4d 6h 45m\n"
+        "w = weeks\nd = days\nh = hours\nm = minutes"
+    )
+
+    created: list[dict[str, str]] = []
+    with httpx.Client(timeout=30.0) as client:
+        buckets = client.get(f"https://graph.microsoft.com/v1.0/planner/plans/{plan_id}/buckets", headers=p_hdrs).json().get("value", [])
+        planned_bucket = next((b["id"] for b in buckets if "plan" in b["name"].lower()), buckets[0]["id"] if buckets else "")
+
+        for jkey in req.jira_keys:
+            ji = client.get(f"{jira_url}/rest/api/2/issue/{jkey}", auth=jira_auth)
+            if ji.status_code != 200:
+                continue
+            f = ji.json().get("fields", {})
+            summary = f.get("summary", jkey)
+            start_d = f.get(cf["start_date"])
+            due_d = f.get("duedate")
+            status_name = (f.get("status") or {}).get("name", "")
+            ato = f.get(cf["assigned_to"])
+            email = ato.get("value", "").lower() if isinstance(ato, dict) else (str(ato).lower() if ato else "")
+            aad_id = owners_by_email.get(email, {}).get("aad_id")
+
+            payload: dict[str, Any] = {
+                "planId": plan_id,
+                "bucketId": planned_bucket,
+                "title": summary,
+            }
+            if project.get("planner_category_key"):
+                payload["appliedCategories"] = {project["planner_category_key"]: True}
+            elif project_id == "b2s":
+                payload["appliedCategories"] = {"category1": True}
+            if status_name == "In Progress":
+                payload["percentComplete"] = 50
+            if start_d:
+                payload["startDateTime"] = f"{start_d}T00:00:00Z"
+            if due_d:
+                payload["dueDateTime"] = f"{due_d}T23:59:59Z"
+            if aad_id:
+                payload["assignments"] = {aad_id: {"@odata.type": "#microsoft.graph.plannerAssignment", "orderHint": " !"}}
+
+            pr = client.post("https://graph.microsoft.com/v1.0/planner/tasks", headers=p_hdrs, json=payload)
+            if pr.status_code not in (200, 201):
+                continue
+            pid = pr.json()["id"]
+            client.post(f"https://graph.microsoft.com/beta/planner/tasks/{pid}/messages", headers=p_hdrs, json={"content": hours_msg})
+            jp_map[jkey] = {"planner_id": pid, "planner_title": summary, "jira_summary": summary}
+            created.append({"key": jkey, "planner_id": pid, "summary": summary})
 
     jp_file.write_text(json.dumps(jp_map, indent=2), encoding="utf-8")
     snapshot = build_snapshot_from_live(project, force_full=False)

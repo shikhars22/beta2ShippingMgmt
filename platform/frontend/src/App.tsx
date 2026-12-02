@@ -83,6 +83,7 @@ export default function App() {
   const [rebuildConfirmOpen, setRebuildConfirmOpen] = useState(false);
   const [ownerTasksModal, setOwnerTasksModal] = useState<{ title: string; issues: IssueItem[] } | null>(null);
   const [selectedPlannerIds, setSelectedPlannerIds] = useState<Set<string>>(new Set());
+  const [selectedJiraKeys, setSelectedJiraKeys] = useState<Set<string>>(new Set());
 
   const [collapsed, setCollapsed] = useState<Record<SectionKey, boolean>>({
     kpis: false,
@@ -192,6 +193,31 @@ export default function App() {
         showToast(`Created ${data.created?.length ?? ids.length} issue(s) in Jira and refreshed cache.`);
       } else {
         showToast(data.detail || 'Failed to create tasks in Jira');
+      }
+    } finally {
+      setSyncingAction(null);
+    }
+  };
+
+  const handleCreateSelectedInPlanner = async () => {
+    const keys = Array.from(selectedJiraKeys);
+    if (keys.length === 0) return;
+    setSyncingAction('create-planner');
+    try {
+      const res = await fetch(`/api/projects/${activeProjectId}/create-planner-from-jira`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ jira_keys: keys }),
+      });
+      const data = await res.json();
+      if (res.ok && data.snapshot) {
+        setSnapshot(data.snapshot);
+        setSelectedJiraKeys(new Set());
+        const diffRes = await fetch(`/api/projects/${activeProjectId}/sync-diff`);
+        if (diffRes.ok) setSyncDiff(await diffRes.json());
+        showToast(`Created ${data.created?.length ?? keys.length} task(s) in Planner and refreshed cache.`);
+      } else {
+        showToast(data.detail || 'Failed to create tasks in Planner');
       }
     } finally {
       setSyncingAction(null);
@@ -873,10 +899,88 @@ export default function App() {
                       <div className="space-y-2.5 text-xs">
                         <div className="p-3 rounded-xl aether-subtle flex items-center justify-between">
                           <span>Not-Done Jira Tasks Missing in Teams Planner</span>
-                          <span className="font-mono font-bold text-sm">
+                          <span
+                            className={`font-mono font-bold text-sm ${
+                              (syncDiff?.missing_not_done_for_planner.length ?? 0) > 0
+                                ? 'text-[var(--status-red)]'
+                                : 'text-[var(--status-green)]'
+                            }`}
+                          >
                             {syncDiff?.missing_not_done_for_planner.length ?? 0}
                           </span>
                         </div>
+                        {(syncDiff?.missing_not_done_for_planner.length ?? 0) > 0 && (() => {
+                          const missingJira = syncDiff?.missing_not_done_for_planner || [];
+                          const allSel = missingJira.length > 0 && missingJira.every((j) => selectedJiraKeys.has(j.key));
+                          const someSel = missingJira.some((j) => selectedJiraKeys.has(j.key)) && !allSel;
+                          return (
+                            <div className="p-3 rounded-xl aether-subtle space-y-2 text-[11px]">
+                              <div className="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-[var(--border-hairline)]">
+                                <label className="inline-flex items-center gap-2 font-semibold text-[var(--ink-muted)] uppercase tracking-wider text-[10px] cursor-pointer">
+                                  <input
+                                    type="checkbox"
+                                    checked={allSel}
+                                    ref={(el) => {
+                                      if (el) el.indeterminate = someSel;
+                                    }}
+                                    onChange={() => {
+                                      if (allSel) setSelectedJiraKeys(new Set());
+                                      else setSelectedJiraKeys(new Set(missingJira.map((j) => j.key)));
+                                    }}
+                                    className="rounded accent-[var(--status-blue)]"
+                                  />
+                                  <span>
+                                    {allSel ? 'Deselect All' : 'Select All'} ({selectedJiraKeys.size}/{missingJira.length})
+                                  </span>
+                                </label>
+                                <button
+                                  type="button"
+                                  disabled={selectedJiraKeys.size === 0 || syncingAction !== null}
+                                  onClick={handleCreateSelectedInPlanner}
+                                  className="px-2.5 py-1 rounded-lg bg-[var(--ink)] text-[var(--canvas)] text-[10px] font-semibold hover:opacity-90 disabled:opacity-40 cursor-pointer"
+                                >
+                                  {syncingAction === 'create-planner'
+                                    ? 'Creating...'
+                                    : `Push Selected to Planner (${selectedJiraKeys.size})`}
+                                </button>
+                              </div>
+                              <div className="space-y-1 max-h-44 overflow-y-auto">
+                                {missingJira.map((ji) => {
+                                  const checked = selectedJiraKeys.has(ji.key);
+                                  return (
+                                    <label
+                                      key={ji.key}
+                                      className="flex items-center justify-between gap-2 py-0.5 px-1 rounded hover:bg-[var(--surface)]/60 cursor-pointer"
+                                    >
+                                      <span className="flex items-center gap-2 min-w-0">
+                                        <input
+                                          type="checkbox"
+                                          checked={checked}
+                                          onChange={() => {
+                                            setSelectedJiraKeys((prev) => {
+                                              const next = new Set(prev);
+                                              if (next.has(ji.key)) next.delete(ji.key);
+                                              else next.add(ji.key);
+                                              return next;
+                                            });
+                                          }}
+                                          className="rounded shrink-0 accent-[var(--status-blue)]"
+                                        />
+                                        <span className="font-mono text-[10px] font-semibold text-[var(--status-blue)] shrink-0">
+                                          {ji.key}
+                                        </span>
+                                        <span className="truncate">{ji.summary}</span>
+                                      </span>
+                                      <span className="font-mono text-[10px] text-[var(--ink-muted)] shrink-0">
+                                        {ji.status}
+                                      </span>
+                                    </label>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          );
+                        })()}
                         <div className="p-3 rounded-xl aether-subtle flex items-center justify-between">
                           <span>Planner Tasks Missing in Jira</span>
                           <span
