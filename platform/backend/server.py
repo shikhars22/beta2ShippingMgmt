@@ -628,6 +628,7 @@ def build_snapshot_from_live(project: dict[str, Any], force_full: bool = False) 
                 "due": (pt.get("dueDateTime") or "")[:10] or None,
                 "percentComplete": pt.get("percentComplete", 0),
                 "assignees": [owners_by_aad.get(uid, {}).get("name", uid) for uid in (pt.get("assignments") or {}).keys()],
+                "appliedCategories": [k for k, v in (pt.get("appliedCategories") or {}).items() if v],
                 "messages": planner_msgs_map.get(pt["id"], []),
                 "references": planner_refs_map.get(pt["id"], []),
             }
@@ -729,13 +730,17 @@ def get_sync_diff(project_id: str):
 
     jp_map_file = BASE_DIR / "config" / "jira_planner_map.json"
     jp_keys: set[str] = set()
+    mapped_pids: set[str] = set()
     if jp_map_file.exists():
         try:
-            jp_keys = set(json.loads(jp_map_file.read_text(encoding="utf-8")).keys())
+            jp_data = json.loads(jp_map_file.read_text(encoding="utf-8"))
+            jp_keys = set(jp_data.keys())
+            mapped_pids = {v["planner_id"] for v in jp_data.values() if v.get("planner_id")}
         except Exception:
             pass
 
     planner_titles = {pt["title"].strip().lower() for pt in snap.get("planner_tasks", [])}
+    jira_titles = {iss["summary"].strip().lower() for iss in snap.get("issues", [])}
     missing_not_done = []
     for iss in snap.get("issues", []):
         if iss["issuetype"] in ("Epic", "Sub-task") or iss["status"] == "Done" or iss["key"] in checklist_keys or iss["key"] in jp_keys or iss.get("planner_task_id"):
@@ -750,9 +755,23 @@ def get_sync_diff(project_id: str):
                     "status": iss["status"],
                 })
 
+    planner_only_b2 = []
+    for pt in snap.get("planner_tasks", []):
+        cats = set(pt.get("appliedCategories") or [])
+        if "category1" not in cats:
+            continue
+        if pt["id"] not in mapped_pids and pt["title"].strip().lower() not in jira_titles:
+            planner_only_b2.append({
+                "id": pt["id"],
+                "title": pt["title"],
+                "percentComplete": pt.get("percentComplete", 0),
+                "due": pt.get("due"),
+            })
+
     return {
         "project_id": project_id,
         "missing_not_done_for_planner": missing_not_done,
+        "planner_only_b2_tasks": planner_only_b2,
         "planner_tasks_active": len(snap.get("planner_tasks", [])),
         "red_links_count": snap["metrics"]["red_links_count"],
     }

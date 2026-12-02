@@ -852,6 +852,33 @@ export default function App() {
                           </span>
                         </div>
                         <div className="p-3 rounded-xl aether-subtle flex items-center justify-between">
+                          <span>Beta 2 Planner Tasks Missing in Jira</span>
+                          <span
+                            className={`font-mono font-bold text-sm ${
+                              (syncDiff?.planner_only_b2_tasks?.length ?? 0) > 0
+                                ? 'text-[var(--status-red)]'
+                                : 'text-[var(--status-green)]'
+                            }`}
+                          >
+                            {syncDiff?.planner_only_b2_tasks?.length ?? 0}
+                          </span>
+                        </div>
+                        {(syncDiff?.planner_only_b2_tasks?.length ?? 0) > 0 && (
+                          <div className="p-3 rounded-xl aether-subtle space-y-1 max-h-40 overflow-y-auto text-[11px]">
+                            <div className="font-semibold text-[var(--ink-muted)] uppercase tracking-wider text-[10px]">
+                              B2 Planner Tasks Not Linked to Jira
+                            </div>
+                            {syncDiff?.planner_only_b2_tasks?.map((pt) => (
+                              <div key={pt.id} className="flex items-center justify-between gap-2">
+                                <span className="truncate">{pt.title}</span>
+                                <span className="font-mono text-[10px] text-[var(--ink-muted)] shrink-0">
+                                  {pt.percentComplete}%
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                        <div className="p-3 rounded-xl aether-subtle flex items-center justify-between">
                           <span>Active Teams Planner Tasks Tracked</span>
                           <span className="font-mono font-bold text-sm">{syncDiff?.planner_tasks_active ?? 0}</span>
                         </div>

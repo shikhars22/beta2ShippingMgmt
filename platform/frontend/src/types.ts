@@ -134,6 +134,12 @@ export interface SyncDiff {
     owner: string;
     status: string;
   }>;
+  planner_only_b2_tasks?: Array<{
+    id: string;
+    title: string;
+    percentComplete: number;
+    due: string | null;
+  }>;
   planner_tasks_active: number;
   red_links_count: number;
 }
