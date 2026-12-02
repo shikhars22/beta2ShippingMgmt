@@ -1,0 +1,77 @@
+Meeting: Beta 2 Shipping Standup Meeting
+Date: 2026-12-01 (5:00 PM IST)
+Share Link: https://notes.wisprflow.ai/shared/iz9yBVTe5rqkOyp_dLL7v6yMdRJEMQbJ_3ofJlvWzqg
+
+=== MINUTES OF MEETING / AI SUMMARY ===
+
+Beta 2 shipping now runs on gated tasks in Planner with wave 1/wave 2 part split; all parts will go to the 'Monday' site for assembly, cleaning and packaging, and several task dates were reset (Dec 2 to Dec 18).
+
+### New Gate-Based Project Structure
+- Project is organized into gates, each opened by finishing its feeding tasks and a gate checklist, not by a meeting.
+    - Gates: design, buy or make (vendor POs), quality check and clean room readiness, cleaning, packaging, shipping release
+- Departments work in parallel; a task can start anytime but cannot finish until its predecessor finishes (e.g. POs cannot close until engineering is frozen).
+- Wave 1: parts with no engineering change and lead time under 1.5 months, shipped early. Wave 2: parts needing changes or with long lead times.
+- Open issue: cleaning material lead time is under 1.5 months, but packing material may fall into wave 2, which could block early wave 1 shipping.
+
+### Team Habits in Planner
+- Alpha, Beta and all project tasks live in one Planner; filter by your name daily, update status and add comments.
+- Log hours worked on each task in the task chat (e.g. '4h'); Speaker 6 will hold people accountable for this.
+- Before marking done, paste the SharePoint link or deliverable file; flag foreseeable problems early in standup.
+
+### Cleaning and Packaging Tasks
+- Paradise Enterprise payment reported done by message, but not yet reflected in the referral; to be confirmed over WhatsApp.
+- Cleaning spec first draft and part classification are done; cleaning material document was reviewed by Rajneesh Kumar with minor changes.
+- Per-assembly packaging PPT is shared but needs a review meeting with Manikya Vajpayee, who wants to understand the packaging approach.
+- Plasma system packing check (B2S 17) is complete: RF Gen, matchbox, actuator assembly, temperature controller, heater, filter controller, RTD filter box.
+- Packing SOP for each part category is in progress; spec sheets per category come later, with cleaning planned for January.
+
+### Bag Sizing and Vacuum Packing
+- Cowl assembly needs the same bag size with or without the chuck; the chuck alone needs a smaller bag.
+- Chuck bag size is about 600 by 400 by 240 mm; allow 60 to 70 mm extra for vacuum packing.
+- Chuck assembly weighs 50 kgs and bags may puncture on the cowl legs; heavier items need thicker bags than the usual 95 to 150 micron.
+- Cowl assembly cannot be machine vacuum packed, so air will be removed manually; SOP must state what can and cannot be vacuum packed.
+
+### Procurement and Payments
+- Supplier quotes for wave 1 parts are initiated; new terms are 50-50 payment, with payments only on the 1st and 17th.
+    - Concern: tight timelines and suppliers asking for advance payment; needs an exception from Manikya Vajpayee
+- Consolidated procurement list is done for confirmed items; screw type (vented vs non-vented) for beta 2 is still pending from engineering.
+- Rework of beta 1 parts vs new procurement was evaluated and shared as an Excel sheet.
+
+### Beta 2 Engineering Changes
+- Helium line assembly change for beta 2 has no update yet; CAD update for it takes 2 to 3 days after alignment.
+- CAD for remaining beta 2 changes depends on alignment on all changes; Shashikant Pandey pushed the date from 14th to 18th.
+- Common parts between beta 1 and beta 2 are blocked on an updated electrical parts form from Vikas Kumar, who did not join.
+
+### Owners Still Needed
+- No quality person exists yet to check manufactured and bought parts as they arrive.
+- Physical packaging resource is not an HR matter; it should come from engineering, pending review of other priority tasks.
+
+### Clean Room and Assembly Location
+- Own clean room is expected to take 3 to 5 months, so cleaning and packing must happen at a site that sounded like 'Monday'.
+- Beta 2 items are mostly assemblies: parts are opened, assembled, cleaned and level zero packed (SDP and nylon 6 bags) inside the clean room.
+- Even the helium BSG assembly will be assembled into a single package rather than shipped as received.
+
+### Next Steps
+- (Speaker 6) Decide how to handle packing material if it falls into wave 2 while wave 1 ships early
+- (Speaker 6) Handle the freeze baseline design specs and BOMs gate
+- (Speaker 6) Plan cleaning, assembly and packing logistics at the 'Monday' site
+- (Speaker 1) Confirm Paradise Enterprise payment over WhatsApp
+- (Speaker 1) Share bag micron samples showing thickness for small vs large items
+- (Speaker 1) Raise payment terms exception (1st and 17th, advance payments) with Manikya Vajpayee and add a task on him
+- (Speaker 1) Follow up with Vikas Kumar by email on the electrical parts form, CC Speaker 6
+- (Speaker 1) Provide a name to own quality check of manufactured and bought parts
+- (Speaker 1) Complete rework vs new procurement task by December 8
+- (Speaker 1) Arrange internal meeting on helium line change, target December 9
+- (Kunwar Pratap) Align packaging PPT with Manikya Vajpayee in a review meeting
+- (Kunwar Pratap) Close packaging quantity estimate by December 2
+- (Kunwar Pratap) Finish packing SOP per part category by December 4
+- (Devatade Tarun) Finish cleaning material and quantity document by December 1
+- (Devatade Tarun) Check with supplier for poly bag sizes for whole assemblies using PPT dimensions
+- (Shashikant Pandey) Identify common parts between beta 1 and beta 2 within 2 days of receiving Vikas Kumar's form
+- (Shashikant Pandey) Update CAD for remaining beta 2 changes by December 18
+- (Everyone) Log hours and attach deliverables on each Planner task daily
+
+### Decisions Made
+- All beta 2 parts go to the 'Monday' site; no segregation of which parts to clean where
+- B2S 28 custom foam packaging moves to Kunwar Pratap as owner
+- Physical packaging resource must come from engineering, not HR
