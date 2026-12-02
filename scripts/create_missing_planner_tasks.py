@@ -175,6 +175,20 @@ with httpx.Client(timeout=30.0) as http_client:
             planner_task_id = r_create.json().get("id")
             print(f"   ✓ Planner: Created task '{planner_task_id}' (Tags: B2 + {cat}, Assigned: Shikhar)")
             created_in_planner.append({"key": key, "planner_id": planner_task_id, "summary": summary})
+            hours_msg = (
+                "You can come daily to this task and log your daily hours if it is an ongoing task.\n"
+                "This is not your planned hours. This is actually the hours you spent, the actual hours.\n\n"
+                "For example if it took 1 week for getting a information or completing a task. "
+                "Add an estimate of the actual time completing in task. Like it took only 23 hours out of the week.\n\n"
+                "Please log your hours for this task:\n"
+                "Use the format: 2w 4d 6h 45m\n"
+                "w = weeks\nd = days\nh = hours\nm = minutes"
+            )
+            http_client.post(
+                f"https://graph.microsoft.com/beta/planner/tasks/{planner_task_id}/messages",
+                headers=planner_headers,
+                json={"content": hours_msg},
+            )
         else:
             print(f"   ✗ Planner creation failed: {r_create.status_code} {r_create.text}")
 

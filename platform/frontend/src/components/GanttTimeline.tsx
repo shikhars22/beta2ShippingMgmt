@@ -249,6 +249,10 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
   }, [filteredTasks]);
 
   const spanMs = maxMs - minMs || 1;
+  const todayPct = useMemo(() => {
+    const pct = ((Date.now() - minMs) / spanMs) * 100;
+    return pct >= 0 && pct <= 100 ? pct : null;
+  }, [minMs, spanMs]);
 
   const getBarPos = (startStr: string | null, dueStr: string | null) => {
     const s = startStr || dueStr;
@@ -360,11 +364,11 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
             </span>
             <span className="flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-full bg-[var(--status-green)] inline-block" />
-              <strong>Green:</strong> Active &amp; On-Schedule
+              <strong>Green:</strong> Active (In Progress or Start &le; Today)
             </span>
             <span className="flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-full bg-[var(--status-blue)] inline-block" />
-              <strong>Blue:</strong> Completed (Done) or Scheduled Wave 2
+              <strong>Blue:</strong> Done or Future (Start &gt; Today, not In Progress)
             </span>
           </div>
           <span>Click an Epic row to expand/collapse tasks</span>
@@ -398,6 +402,17 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                     {mt.label}
                   </div>
                 ))}
+                {todayPct !== null && (
+                  <div
+                    style={{ left: `${todayPct}%` }}
+                    className="absolute top-0 bottom-0 border-l-2 border-[var(--status-red)] z-10 pointer-events-none"
+                    title="Today"
+                  >
+                    <span className=" -translate-x-1/2 -top-1 relative inline-block px-1 py-0 text-[9px] font-bold rounded bg-[var(--status-red)] text-white">
+                      Today
+                    </span>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -444,6 +459,12 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                             className="absolute top-0 bottom-0 w-px bg-[var(--border-hairline)] opacity-60"
                           />
                         ))}
+                        {todayPct !== null && (
+                          <div
+                            style={{ left: `${todayPct}%` }}
+                            className="absolute top-0 bottom-0 border-l-2 border-dashed border-[var(--status-red)]/70 z-10 pointer-events-none"
+                          />
+                        )}
                         {epBar && (() => {
                           const total = grp.tasks.length || 1;
                           const redCnt = grp.tasks.filter((t) => t.rgb === 'red').length;
@@ -543,6 +564,12 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                                   className="absolute top-0 bottom-0 w-px bg-[var(--border-hairline)] opacity-50"
                                 />
                               ))}
+                              {todayPct !== null && (
+                                <div
+                                  style={{ left: `${todayPct}%` }}
+                                  className="absolute top-0 bottom-0 border-l-2 border-dashed border-[var(--status-red)]/60 z-10 pointer-events-none"
+                                />
+                              )}
                               {jiraPos && (
                                 <div
                                   style={jiraPos}

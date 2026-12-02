@@ -55,15 +55,15 @@ interface SyncConfirmModalProps {
   issues: IssueItem[];
   plannerTasks: PlannerTaskLite[];
   onClose: () => void;
-  onConfirm: (direction: SyncDirection, properties: string[]) => void;
+  onConfirm: (direction: SyncDirection, properties: string[], plannerDateTarget?: 'jira' | 'planner') => void;
 }
 
 const JIRA_BROWSE = 'https://aether-semiconductors.atlassian.net/browse/';
 
 const PLANNER_PROPS = [
   { id: 'name', label: 'Task Name', mapsTo: 'Jira Issue Summary' },
-  { id: 'start_date', label: 'Start Date', mapsTo: 'Jira Planner Start Date' },
-  { id: 'due_date', label: 'Due Date', mapsTo: 'Jira Planner Due Date' },
+  { id: 'start_date', label: 'Start Date', mapsTo: 'Jira Start or Planner Start' },
+  { id: 'due_date', label: 'Due Date', mapsTo: 'Jira Due or Planner Due' },
   { id: 'comments', label: 'Comments & File Links', mapsTo: 'Jira Comments' },
   { id: 'assigned_to', label: 'Assigned Person', mapsTo: 'Jira AssignedTo' },
 ];
@@ -72,6 +72,8 @@ const JIRA_PROPS = [
   { id: 'name', label: 'Issue Name / Summary', mapsTo: 'Planner Task Name' },
   { id: 'start_date', label: 'Jira Start Date', mapsTo: 'Planner Start Date' },
   { id: 'due_date', label: 'Jira Due Date', mapsTo: 'Planner Due Date' },
+  { id: 'planner_start_date', label: 'Planner Start Date (Jira Custom)', mapsTo: 'Planner Start Date' },
+  { id: 'planner_due_date', label: 'Planner Due Date (Jira Custom)', mapsTo: 'Planner Due Date' },
   { id: 'comments', label: 'Jira Comments', mapsTo: 'Planner Task Chat' },
   { id: 'assigned_to', label: 'AssignedTo (Custom Field)', mapsTo: 'Planner Assignee' },
 ];
@@ -132,9 +134,12 @@ export const SyncConfirmModal: React.FC<SyncConfirmModalProps> = ({
     name: false,
     start_date: true,
     due_date: true,
+    planner_start_date: false,
+    planner_due_date: false,
     comments: true,
     assigned_to: false,
   });
+  const [plannerDateTarget, setPlannerDateTarget] = useState<'jira' | 'planner'>('planner');
   const [showAffectedPopup, setShowAffectedPopup] = useState(false);
 
   React.useEffect(() => {
@@ -192,19 +197,24 @@ export const SyncConfirmModal: React.FC<SyncConfirmModalProps> = ({
 
       if (direction === 'planner-to-jira' || direction === 'both') {
         if (pt) {
-          if (activePropsSet.has('start_date') && pt.start && pt.start !== iss.planner_start) {
+          const targetStart = plannerDateTarget === 'jira' ? iss.start_date : iss.planner_start;
+          const targetDue = plannerDateTarget === 'jira' ? iss.due_date : iss.planner_due;
+          const startLabel = plannerDateTarget === 'jira' ? 'Jira Start Date' : 'Planner Start Date';
+          const dueLabel = plannerDateTarget === 'jira' ? 'Jira Due Date' : 'Planner Due Date';
+
+          if (activePropsSet.has('start_date') && pt.start && pt.start !== targetStart) {
             changes.push({
               target: 'Jira',
-              field: 'Planner Start Date',
-              oldVal: formatDateDMY(iss.planner_start),
+              field: startLabel,
+              oldVal: formatDateDMY(targetStart),
               newVal: formatDateDMY(pt.start),
             });
           }
-          if (activePropsSet.has('due_date') && pt.due && pt.due !== iss.planner_due) {
+          if (activePropsSet.has('due_date') && pt.due && pt.due !== targetDue) {
             changes.push({
               target: 'Jira',
-              field: 'Planner Due Date',
-              oldVal: formatDateDMY(iss.planner_due),
+              field: dueLabel,
+              oldVal: formatDateDMY(targetDue),
               newVal: formatDateDMY(pt.due),
             });
           }
@@ -263,20 +273,37 @@ export const SyncConfirmModal: React.FC<SyncConfirmModalProps> = ({
             });
           }
         } else if (pt) {
-          if (activePropsSet.has('start_date') && iss.start_date && iss.start_date !== pt.start) {
+          const jStartSrc =
+            activePropsSet.has('planner_start_date') && !activePropsSet.has('start_date')
+              ? iss.planner_start
+              : iss.start_date;
+          const jDueSrc =
+            activePropsSet.has('planner_due_date') && !activePropsSet.has('due_date')
+              ? iss.planner_due
+              : iss.due_date;
+
+          if (
+            (activePropsSet.has('start_date') || activePropsSet.has('planner_start_date')) &&
+            jStartSrc &&
+            jStartSrc !== pt.start
+          ) {
             changes.push({
               target: 'Teams Planner',
               field: 'Start Date',
               oldVal: formatDateDMY(pt.start),
-              newVal: formatDateDMY(iss.start_date),
+              newVal: formatDateDMY(jStartSrc),
             });
           }
-          if (activePropsSet.has('due_date') && iss.due_date && iss.due_date !== pt.due) {
+          if (
+            (activePropsSet.has('due_date') || activePropsSet.has('planner_due_date')) &&
+            jDueSrc &&
+            jDueSrc !== pt.due
+          ) {
             changes.push({
               target: 'Teams Planner',
               field: 'Due Date',
               oldVal: formatDateDMY(pt.due),
-              newVal: formatDateDMY(iss.due_date),
+              newVal: formatDateDMY(jDueSrc),
             });
           }
           if (activePropsSet.has('assigned_to') && iss.owner_name && !pt.assignees.includes(iss.owner_name)) {
@@ -321,7 +348,7 @@ export const SyncConfirmModal: React.FC<SyncConfirmModalProps> = ({
       }
     }
     return out;
-  }, [issues, plannerById, plannerByTitle, activePropsSet, direction]);
+  }, [issues, plannerById, plannerByTitle, activePropsSet, direction, plannerDateTarget]);
 
   if (!open) return null;
 
@@ -433,6 +460,24 @@ export const SyncConfirmModal: React.FC<SyncConfirmModalProps> = ({
           <span className="text-[var(--ink-muted)] opacity-40">—</span>
         ),
     },
+    {
+      key: 'status',
+      label: 'Status',
+      getValue: (r) => r.status,
+      render: (r) => (
+        <span
+          className={`px-2 py-0.5 rounded text-[10px] font-semibold whitespace-nowrap ${
+            r.status === 'Done'
+              ? 'bg-[var(--status-blue-bg)] text-[var(--status-blue)]'
+              : r.rgb === 'red'
+              ? 'bg-[var(--status-red-bg)] text-[var(--status-red)]'
+              : 'bg-[var(--status-green-bg)] text-[var(--status-green)]'
+          }`}
+        >
+          {r.status}
+        </span>
+      ),
+    },
   ];
 
   return (
@@ -506,26 +551,59 @@ export const SyncConfirmModal: React.FC<SyncConfirmModalProps> = ({
                     onToggleAll={() => toggleAll('planner')}
                   />
                 </div>
-                {PLANNER_PROPS.map((p) => (
-                  <label
-                    key={`p-${p.id}`}
-                    className={`flex items-start gap-2.5 ${
-                      plannerDisabled ? 'cursor-not-allowed' : 'cursor-pointer'
-                    }`}
-                  >
-                    <input
-                      type="checkbox"
-                      disabled={plannerDisabled}
-                      checked={plannerProps[p.id]}
-                      onChange={() => toggleProp('planner', p.id)}
-                      className="rounded mt-0.5"
-                    />
-                    <div>
-                      <span className="font-medium block">{p.label}</span>
-                      <span className="text-[10px] text-[var(--ink-muted)]">↔ {p.mapsTo}</span>
+                {PLANNER_PROPS.map((p) => {
+                  const isDate = p.id === 'start_date' || p.id === 'due_date';
+                  const subLabel =
+                    p.id === 'start_date'
+                      ? plannerDateTarget === 'jira'
+                        ? 'Jira Start Date'
+                        : 'Jira Planner Start Date'
+                      : p.id === 'due_date'
+                      ? plannerDateTarget === 'jira'
+                        ? 'Jira Due Date'
+                        : 'Jira Planner Due Date'
+                      : p.mapsTo;
+                  return (
+                    <div key={`p-${p.id}`} className="flex items-start justify-between gap-2">
+                      <label
+                        className={`flex items-start gap-2.5 ${
+                          plannerDisabled ? 'cursor-not-allowed' : 'cursor-pointer'
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          disabled={plannerDisabled}
+                          checked={plannerProps[p.id]}
+                          onChange={() => toggleProp('planner', p.id)}
+                          className="rounded mt-0.5"
+                        />
+                        <div>
+                          <span className="font-medium block">{p.label}</span>
+                          <span className="text-[10px] text-[var(--ink-muted)]">↔ {subLabel}</span>
+                        </div>
+                      </label>
+                      {isDate && (
+                        <div className="inline-flex rounded-md border border-[var(--border-hairline)] overflow-hidden text-[10px] shrink-0">
+                          {(['jira', 'planner'] as const).map((tgt) => (
+                            <button
+                              key={tgt}
+                              type="button"
+                              disabled={plannerDisabled}
+                              onClick={() => setPlannerDateTarget(tgt)}
+                              className={`px-1.5 py-0.5 capitalize cursor-pointer ${
+                                plannerDateTarget === tgt
+                                  ? 'bg-[var(--ink)] text-[var(--canvas)] font-semibold'
+                                  : 'text-[var(--ink-muted)] hover:bg-[var(--surface-subtle)]'
+                              }`}
+                            >
+                              {tgt}
+                            </button>
+                          ))}
+                        </div>
+                      )}
                     </div>
-                  </label>
-                ))}
+                  );
+                })}
               </div>
 
               <div
@@ -593,7 +671,7 @@ export const SyncConfirmModal: React.FC<SyncConfirmModalProps> = ({
             <button
               disabled={refreshing || activePropsSet.size === 0}
               onClick={() => {
-                onConfirm(direction, Array.from(activePropsSet));
+                onConfirm(direction, Array.from(activePropsSet), plannerDateTarget);
                 onClose();
               }}
               className="px-4 py-2 rounded-lg bg-[var(--ink)] text-[var(--canvas)] font-medium hover:opacity-90 disabled:opacity-40 cursor-pointer"
@@ -655,7 +733,7 @@ export const SyncConfirmModal: React.FC<SyncConfirmModalProps> = ({
                 disabled={refreshing || activePropsSet.size === 0}
                 onClick={() => {
                   setShowAffectedPopup(false);
-                  onConfirm(direction, Array.from(activePropsSet));
+                  onConfirm(direction, Array.from(activePropsSet), plannerDateTarget);
                   onClose();
                 }}
                 className="px-4 py-2 rounded-lg bg-[var(--ink)] text-[var(--canvas)] font-medium hover:opacity-90 disabled:opacity-40 cursor-pointer"

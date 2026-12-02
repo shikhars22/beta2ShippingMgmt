@@ -60,6 +60,8 @@ class ReportRequest(BaseModel):
 class UnifiedSyncRequest(BaseModel):
     direction: str = "planner-to-jira"  # "planner-to-jira" | "jira-to-planner" | "both"
     properties: list[str] = ["name", "start_date", "due_date", "comments", "assigned_to"]
+    planner_to_jira_date_target: str = "planner"  # "jira" | "planner" (custom fields)
+    jira_to_planner_date_source: str = "jira"  # "jira" | "planner" | "both"
 
 
 def load_registry() -> dict[str, Any]:
@@ -122,13 +124,13 @@ def classify_task_rgb(issue: dict[str, Any], has_red_link: bool, today_iso: str)
     if due and status != "Done" and due < today_iso:
         return "red"
 
-    # Blue: Completed or future-scheduled Wave 2 / post-current-window
+    # Blue: Completed or future-scheduled (not yet In Progress), regardless of Wave
     if status == "Done":
         return "blue"
-    if start and start > today_iso and "Wave2" in issue.get("labels", []):
+    if start and start > today_iso and status != "In Progress":
         return "blue"
 
-    # Green: Active / on-schedule
+    # Green: Active / In Progress or Start <= Today
     return "green"
 
 
@@ -429,7 +431,7 @@ def build_snapshot_from_live(project: dict[str, Any], force_full: bool = False) 
         "B2S-69": "1A", "B2S-40": "1B",
         "B2S-70": "2A", "B2S-77": "2B",
         "B2S-71": "3",
-        "B2S-72": "4A", "B2S-78": "4B",
+        "B2S-72": "4A", "B2S-135": "4B",
         "B2S-73": "5A", "B2S-79": "5B",
         "B2S-74": "6A", "B2S-81": "6B",
         "B2S-75": "SG1", "B2S-82": "SG2",
@@ -756,12 +758,14 @@ def get_sync_diff(project_id: str):
     }
 
 
-def _run_repo_script(script_name: str) -> dict[str, Any]:
+def _run_repo_script(script_name: str, extra_env: dict[str, str] | None = None) -> dict[str, Any]:
     script_path = REPO_ROOT / "scripts" / script_name
     if not script_path.exists():
         raise HTTPException(status_code=404, detail=f"Script {script_name} not found")
     env = dict(os.environ)
     env["JIRA_API_TOKEN"] = get_jira_token()
+    if extra_env:
+        env.update(extra_env)
     proc = subprocess.run(
         ["uv", "run", "--with", "msal", "--with", "httpx", "python", str(script_path)],
         cwd=str(REPO_ROOT),
@@ -795,6 +799,50 @@ def sync_planner_to_jira(project_id: str):
     return {"status": "ok", "logs": [res_dates["stdout"], res_comments["stdout"]], "snapshot": snapshot}
 
 
+def _eliminate_planner_duplicates(project: dict[str, Any]) -> str:
+    """Detect and remove duplicate Planner tasks (keeping mapped or newest task)."""
+    token = get_planner_token()
+    plan_id = project.get("planner_plan_id", "")
+    if not token or not plan_id:
+        return "Duplicate check skipped (no Planner token/plan)."
+    hdrs = {"Authorization": f"Bearer {token}"}
+    jp_file = BASE_DIR / "config" / "jira_planner_map.json"
+    mapped_pids: set[str] = set()
+    if jp_file.exists():
+        try:
+            jp = json.loads(jp_file.read_text(encoding="utf-8"))
+            mapped_pids = {v["planner_id"] for v in jp.values() if v.get("planner_id")}
+        except Exception:
+            pass
+    deleted = 0
+    try:
+        with httpx.Client(timeout=25.0) as c:
+            tasks = c.get(f"https://graph.microsoft.com/v1.0/planner/plans/{plan_id}/tasks", headers=hdrs).json().get("value", [])
+            groups: dict[str, list[dict[str, Any]]] = {}
+            for t in tasks:
+                norm = (t.get("title") or "").strip().lower()
+                if norm:
+                    groups.setdefault(norm, []).append(t)
+            for items in groups.values():
+                if len(items) < 2:
+                    continue
+                keep = next((t for t in items if t["id"] in mapped_pids), None)
+                if not keep:
+                    keep = sorted(items, key=lambda x: x.get("createdDateTime", ""), reverse=True)[0]
+                for t in items:
+                    if t["id"] == keep["id"]:
+                        continue
+                    dr = c.delete(
+                        f"https://graph.microsoft.com/v1.0/planner/tasks/{t['id']}",
+                        headers={**hdrs, "If-Match": t.get("@odata.etag", "")},
+                    )
+                    if dr.status_code in (200, 204):
+                        deleted += 1
+    except Exception as exc:
+        return f"Duplicate cleanup error: {exc}"
+    return f"Post-sync duplicate cleanup: removed {deleted} duplicate Planner task(s)."
+
+
 @app.post("/api/projects/{project_id}/sync")
 def unified_sync(project_id: str, req: UnifiedSyncRequest):
     project = get_project_config(project_id)
@@ -805,19 +853,30 @@ def unified_sync(project_id: str, req: UnifiedSyncRequest):
 
     if req.direction in ("planner-to-jira", "both"):
         if "start_date" in props or "due_date" in props:
-            logs.append(_run_repo_script("sync_planner_dates_to_jira.py")["stdout"])
+            logs.append(
+                _run_repo_script(
+                    "sync_planner_dates_to_jira.py",
+                    {"SYNC_DATE_TARGET": req.planner_to_jira_date_target},
+                )["stdout"]
+            )
         if "comments" in props:
             logs.append(_run_repo_script("sync_planner_comments_and_links_to_jira.py")["stdout"])
 
     if req.direction in ("jira-to-planner", "both"):
         logs.append(_run_repo_script("create_missing_planner_tasks.py")["stdout"])
-        if "start_date" in props or "due_date" in props:
-            logs.append(_run_repo_script("sync_jira_dates_to_planner.py")["stdout"])
+        if any(p in props for p in ("start_date", "due_date", "planner_start_date", "planner_due_date")):
+            logs.append(
+                _run_repo_script(
+                    "sync_jira_dates_to_planner.py",
+                    {"SYNC_PROPS": ",".join(sorted(props))},
+                )["stdout"]
+            )
         if "assigned_to" in props:
             logs.append(_run_repo_script("reassign_planner_tasks_to_owners.py")["stdout"])
         if "comments" in props:
             logs.append(_run_repo_script("sync_jira_comments_to_planner.py")["stdout"])
 
+    logs.append(_eliminate_planner_duplicates(project))
     snapshot = build_snapshot_from_live(project, force_full=True)
     return {"status": "ok", "logs": logs, "snapshot": snapshot}
 

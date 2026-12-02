@@ -93,22 +93,80 @@
           "email": "soumyajyoti.dey@aethersemiconductors.com",
           "aad_id": "322eb233-6d6e-4e71-8185-4ba690bc80d6",
           "role": "Modelling Engineer"
+        },
+        {
+          "name": "Harshita Dhingra",
+          "email": "harshita.dhingra@aethersemiconductors.com",
+          "aad_id": "c2b77d60-b37e-4b30-97d8-b385e1473acf",
+          "role": "Supply Chain & BOM Breakdown"
         }
       ],
       "gates": [
-        {"stage": "Gate 1: Design Freeze", "wave": "Wave 1", "key": "B2S-69"},
-        {"stage": "Gate 1: Design Freeze", "wave": "Wave 2", "key": "B2S-40"},
-        {"stage": "Gate 2: PO Freeze", "wave": "Wave 1", "key": "B2S-70"},
-        {"stage": "Gate 2: PO Freeze", "wave": "Wave 2", "key": "B2S-77"},
-        {"stage": "Gate 3: Cleanroom ISO", "wave": "Shared", "key": "B2S-71"},
-        {"stage": "Gate 4: Staging & IQC", "wave": "Wave 1", "key": "B2S-72"},
-        {"stage": "Gate 4: Staging & IQC", "wave": "Wave 2", "key": "B2S-78"},
-        {"stage": "Gate 5: Cleanliness", "wave": "Wave 1", "key": "B2S-73"},
-        {"stage": "Gate 5: Cleanliness", "wave": "Wave 2", "key": "B2S-79"},
-        {"stage": "Gate 6: Pre-Shipment Inspection (PSI) & Packing", "wave": "Wave 1", "key": "B2S-74"},
-        {"stage": "Gate 6: Pre-Shipment Inspection (PSI) & Packing", "wave": "Wave 2", "key": "B2S-81"},
-        {"stage": "Shipping Release", "wave": "Wave 1", "key": "B2S-75"},
-        {"stage": "Shipping Release", "wave": "Wave 2", "key": "B2S-82"}
+        {
+          "stage": "Gate 1: Design Freeze",
+          "wave": "Wave 1",
+          "key": "B2S-69"
+        },
+        {
+          "stage": "Gate 1: Design Freeze",
+          "wave": "Wave 2",
+          "key": "B2S-40"
+        },
+        {
+          "stage": "Gate 2: PO Freeze",
+          "wave": "Wave 1",
+          "key": "B2S-70"
+        },
+        {
+          "stage": "Gate 2: PO Freeze",
+          "wave": "Wave 2",
+          "key": "B2S-77"
+        },
+        {
+          "stage": "Gate 3: Cleanroom ISO",
+          "wave": "Shared",
+          "key": "B2S-71"
+        },
+        {
+          "stage": "Gate 4: Staging & IQC",
+          "wave": "Wave 1",
+          "key": "B2S-72"
+        },
+        {
+          "stage": "Gate 4: Staging & IQC",
+          "wave": "Wave 2",
+          "key": "B2S-135"
+        },
+        {
+          "stage": "Gate 5: Cleanliness",
+          "wave": "Wave 1",
+          "key": "B2S-73"
+        },
+        {
+          "stage": "Gate 5: Cleanliness",
+          "wave": "Wave 2",
+          "key": "B2S-79"
+        },
+        {
+          "stage": "Gate 6: Pre-Shipment Inspection (PSI) & Packing",
+          "wave": "Wave 1",
+          "key": "B2S-74"
+        },
+        {
+          "stage": "Gate 6: Pre-Shipment Inspection (PSI) & Packing",
+          "wave": "Wave 2",
+          "key": "B2S-81"
+        },
+        {
+          "stage": "Shipping Release",
+          "wave": "Wave 1",
+          "key": "B2S-75"
+        },
+        {
+          "stage": "Shipping Release",
+          "wave": "Wave 2",
+          "key": "B2S-82"
+        }
       ]
     }
   ]

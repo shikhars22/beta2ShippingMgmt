@@ -136,8 +136,8 @@
   },
   "B2S-40": {
     "planner_id": "lUwI6GV26ESfWd645pTO_-EAC-nL",
-    "planner_title": "Review engg. changes with Rajneesh - W2",
-    "jira_summary": "Review Wave 2 customer engineering changes with Rajneesh - W2"
+    "planner_title": "[GATE 1B] Review Wave 2 Customer Engineering Changes with Rajneesh - W2",
+    "jira_summary": "[GATE 1B] Review Wave 2 Customer Engineering Changes with Rajneesh - W2"
   },
   "B2S-41": {
     "planner_id": "FH7-CyG9M02yq-_FBYvdWuEAE9rC",
@@ -231,13 +231,13 @@
   },
   "B2S-69": {
     "planner_id": "OGUo-qC3QUivUcPLwIyCN-EAAU6d",
-    "planner_title": "[GATE 1] Freeze Baseline Design, Specs, and BOMs - W1",
-    "jira_summary": "[GATE 1] Freeze Baseline Design, Specs, and BOMs - W1"
+    "planner_title": "[GATE 1A] Freeze Baseline Design, Specs, and BOMs - W1",
+    "jira_summary": "[GATE 1A] Freeze Baseline Design, Specs, and BOMs - W1"
   },
   "B2S-70": {
     "planner_id": "RUcCtfNDbUScul70ZmCxx-EACbgt",
-    "planner_title": "[GATE 2] Freeze Wave 1 & Long-Lead Purchase Orders - W1",
-    "jira_summary": "[GATE 2] Freeze Wave 1 & Long-Lead Purchase Orders - W1"
+    "planner_title": "[GATE 2A] Freeze Wave 1 & Long-Lead Purchase Orders - W1",
+    "jira_summary": "[GATE 2A] Freeze Wave 1 & Long-Lead Purchase Orders - W1"
   },
   "B2S-71": {
     "planner_id": "E2MX6FzTz0yGVpSBYoF-LOEABWzS",
@@ -246,8 +246,8 @@
   },
   "B2S-72": {
     "planner_id": "ZKfPdwrHRki-anBbptmdQeEADgut",
-    "planner_title": "[GATE 4] Stage, Inspect, and Kit Wave 1 Baseline Parts - W1",
-    "jira_summary": "[GATE 4] Stage, Inspect, and Kit Wave 1 Baseline Parts - W1"
+    "planner_title": "[GATE 4A] Stage, Inspect, and Kit Wave 1 Baseline Parts - W1",
+    "jira_summary": "[GATE 4A] Stage, Inspect, and Kit Wave 1 Baseline Parts - W1"
   },
   "B2S-73": {
     "planner_id": "1JnUrJ_6CkyYYNzwXux0fOEAEYms",
@@ -271,8 +271,8 @@
   },
   "B2S-77": {
     "planner_id": "TXsC-SJlJE61w3SnWO_hUuEADw0P",
-    "planner_title": "Procure Wave 2 parts (Customer Changes & Long-Lead > 1.5 Mo) - W2",
-    "jira_summary": "Procure Wave 2 parts (Customer Changes & Long-Lead > 1.5 Mo) - W2"
+    "planner_title": "[GATE 2B] Procure Wave 2 Parts (Customer Changes & Long-Lead > 1.5 Mo) - W2",
+    "jira_summary": "[GATE 2B] Procure Wave 2 Parts (Customer Changes & Long-Lead > 1.5 Mo) - W2"
   },
   "B2S-78": {
     "planner_id": "ZhUwa-PEW0iDHM-L-8-lQ-EAADBp",
@@ -368,5 +368,50 @@
     "planner_id": "Vtk13Fkp4k-OwcQU50e8R-EAGo6n",
     "planner_title": "Rectify SolidWorks issue for Suhas",
     "jira_summary": "Rectify SolidWorks issue for Suhas"
+  },
+  "B2S-127": {
+    "planner_id": "hXVXU2SjrEWlFwo7RAFrOuEAFPvu",
+    "planner_title": "Approve payment-terms exception for advance & off-cycle vendor payments (beyond 1st & 17th)",
+    "jira_summary": "Approve payment-terms exception for advance & off-cycle vendor payments (beyond 1st & 17th)"
+  },
+  "B2S-128": {
+    "planner_id": "b1FH16NzM0K5sF7jBhmfzOEACeJQ",
+    "planner_title": "Follow up with Vikas Kumar by email on updated electrical parts form (CC: Shikhar)",
+    "jira_summary": "Follow up with Vikas Kumar by email on updated electrical parts form (CC: Shikhar)"
+  },
+  "B2S-129": {
+    "planner_id": "iM9l1PHcfUqpoQzMTyGk9OEADypz",
+    "planner_title": "Share thicker poly-bag micron samples (>150 micron) & quote large vacuum bags (600x400x240 mm + 60-70 mm)",
+    "jira_summary": "Share thicker poly-bag micron samples (>150 micron) & quote large vacuum bags (600x400x240 mm + 60-70 mm)"
+  },
+  "B2S-130": {
+    "planner_id": "EKxw92BFpECpHZH0VWNPUeEAB_O7",
+    "planner_title": "Resolve packaging material lead-time risk (>1.5 months) for Wave 1 early shipping",
+    "jira_summary": "Resolve packaging material lead-time risk (>1.5 months) for Wave 1 early shipping"
+  },
+  "B2S-131": {
+    "planner_id": "WM_12PiBPEe8TMbadvZcuuEABhpi",
+    "planner_title": "Arrange alignment review meeting with Manikya Vajpayee on per-assembly packaging PPT",
+    "jira_summary": "Arrange alignment review meeting with Manikya Vajpayee on per-assembly packaging PPT"
+  },
+  "B2S-132": {
+    "planner_id": "4Wm_widA2Eaf8j0G9XQ2VuEAGeMN",
+    "planner_title": "Plan logistics for assembly, cleaning & Level 0 packing of all Beta 2 parts at Mundi cleanroom site",
+    "jira_summary": "Plan logistics for assembly, cleaning & Level 0 packing of all Beta 2 parts at Mundi cleanroom site"
+  },
+  "B2S-133": {
+    "planner_id": "40B1r7NcfEyhMpoSKjljVOEAAeQw",
+    "planner_title": "Specify in SOP which assemblies can be machine vacuum-packed vs manually air-removed (e.g. cowl assembly)",
+    "jira_summary": "Specify in SOP which assemblies can be machine vacuum-packed vs manually air-removed (e.g. cowl assembly)"
+  },
+  "B2S-134": {
+    "planner_id": "qmJd1SYcPUm0sHGvoaiqOeEACSQv",
+    "planner_title": "Prioritize vacuum machine & sealing machine procurement for cleanroom (critical shipping bottleneck)",
+    "jira_summary": "Prioritize vacuum machine & sealing machine procurement for cleanroom (critical shipping bottleneck)"
+  },
+  "B2S-135": {
+    "planner_id": "NDZ15k9JYEWlKuAYfv13JOEAHsCH",
+    "planner_title": "[GATE 4B] Stage, Inspect, and Kit Wave 2 Custom & Long-Lead Parts - W2",
+    "jira_summary": "[GATE 4B] Stage, Inspect, and Kit Wave 2 Custom & Long-Lead Parts - W2"
   }
 }

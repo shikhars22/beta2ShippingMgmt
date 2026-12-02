@@ -12,7 +12,7 @@ const SHORTCUTS = [
   { label: 'Inspect Selected Task (Drawer)', keys: ['Enter'] },
   { label: 'Close Modal / Drawer', keys: ['Esc'] },
   { label: 'Toggle Section 1–5 (KPIs, Gates, Gantt, Triage, Owners)', keys: ['1', '5'] },
-  { label: 'Collapse All / Expand All Sections', keys: ['C', 'E'] },
+  { label: 'Collapse All / Expand All Sections', keys: ['L', 'E'] },
   { label: 'Toggle Standup / Owner View', keys: ['V'] },
   { label: 'Toggle Light / Dark Theme', keys: ['T'] },
   { label: 'Cycle Health Filter (All / R / G / B)', keys: ['F'] },

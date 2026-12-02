@@ -115,12 +115,21 @@ with httpx.Client(base_url=JIRA_URL, auth=JIRA_AUTH, timeout=30.0) as client:
             info = updates_to_perform[key]
             p_start = info["planner_start"]
             p_due = info["planner_due"]
-            payload = {
-                "fields": {
-                    "customfield_10084": p_start, # Planner Start Date 
-                    "customfield_10083": p_due    # Planner due date
+            date_target = os.environ.get("SYNC_DATE_TARGET", "planner")
+            if date_target == "jira":
+                payload = {
+                    "fields": {
+                        "customfield_10015": p_start, # Jira Start Date
+                        "duedate": p_due              # Jira Due Date
+                    }
                 }
-            }
+            else:
+                payload = {
+                    "fields": {
+                        "customfield_10084": p_start, # Planner Start Date
+                        "customfield_10083": p_due    # Planner Due Date
+                    }
+                }
             r = client.put(f"/rest/api/2/issue/{key}", json=payload)
             if r.status_code in (200, 204):
                 print(f"  ✓ [{key}] Updated: Start={p_start}, Due={p_due} ({summary[:45]}...)")

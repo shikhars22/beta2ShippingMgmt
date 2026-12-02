@@ -21,6 +21,7 @@ import {
 import { AetherLogo } from './components/AetherLogo';
 import { GanttTimeline } from './components/GanttTimeline';
 import { GateDetailModal } from './components/GateDetailModal';
+import { IssueTable } from './components/IssueTable';
 import { ProjectDropdown } from './components/ProjectDropdown';
 import { RebuildConfirmModal } from './components/RebuildConfirmModal';
 import { ReportModal } from './components/ReportModal';
@@ -171,13 +172,21 @@ export default function App() {
     }
   }, [activeProjectId, showToast]);
 
-  const executeSync = async (direction: SyncDirection, properties: string[]) => {
+  const executeSync = async (
+    direction: SyncDirection,
+    properties: string[],
+    plannerDateTarget: 'jira' | 'planner' = 'planner'
+  ) => {
     setSyncingAction('sync');
     try {
       const res = await fetch(`/api/projects/${activeProjectId}/sync`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ direction, properties }),
+        body: JSON.stringify({
+          direction,
+          properties,
+          planner_to_jira_date_target: plannerDateTarget,
+        }),
       });
       const data = await res.json();
       if (res.ok && data.snapshot) {
@@ -215,9 +224,19 @@ export default function App() {
         return;
       }
 
+      if (e.ctrlKey || e.metaKey || e.altKey) {
+        return;
+      }
+
       if (e.key.toLowerCase() === 't') {
         e.preventDefault();
         setDarkMode((d) => !d);
+        return;
+      }
+
+      if (e.key.toLowerCase() === 'r') {
+        e.preventDefault();
+        handleRefreshCache();
         return;
       }
 
@@ -259,7 +278,7 @@ export default function App() {
         case '5':
           toggleSection('owners');
           break;
-        case 'c':
+        case 'l':
           setCollapsed({ kpis: true, gates: true, gantt: true, triage: true, owners: true });
           showToast('Collapsed all sections (Press E to expand)');
           break;
@@ -344,40 +363,6 @@ export default function App() {
     };
     setOwnerTasksModal({ title: `${ownerName} — ${labels[kind]} (${filtered.length})`, issues: filtered });
   };
-
-  const ownerTaskColumns: ColumnDef<IssueItem>[] = [
-    {
-      key: 'key',
-      label: 'Key',
-      getValue: (i) => i.key,
-      render: (i) => (
-        <a
-          href={`${JIRA_BROWSE}${i.key}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="font-mono font-semibold text-[var(--status-blue)] hover:underline inline-flex items-center gap-1"
-        >
-          {i.key}
-          <ExternalLink className="w-2.5 h-2.5" />
-        </a>
-      ),
-    },
-    { key: 'summary', label: 'Task', getValue: (i) => i.summary, render: (i) => <span className="font-medium">{i.summary}</span> },
-    { key: 'wave', label: 'Wave', getValue: (i) => i.wave },
-    { key: 'status', label: 'Status', getValue: (i) => i.status },
-    {
-      key: 'start_date',
-      label: 'Start Date',
-      getValue: (i) => formatDateDMY(i.start_date),
-      sortValue: (i) => i.start_date || '9999-12-31',
-    },
-    {
-      key: 'due_date',
-      label: 'Due Date',
-      getValue: (i) => formatDateDMY(i.due_date),
-      sortValue: (i) => i.due_date || '9999-12-31',
-    },
-  ];
 
   const ownerColumns: ColumnDef<OwnerStat>[] = [
     { key: 'name', label: 'Owner', getValue: (o) => o.name, render: (o) => <span className="font-semibold">{o.name}</span> },
@@ -623,7 +608,7 @@ export default function App() {
 
                   <div className="p-4 rounded-xl aether-subtle">
                     <span className="text-xs font-medium text-[var(--ink-muted)]">Red / Green / Blue Pulse</span>
-                    <div className="mt-2 flex items-center gap-2 text-xs font-semibold">
+                    <div className="mt-2 flex flex-wrap items-center gap-2 text-xs font-semibold">
                       <span className="px-2 py-0.5 rounded bg-[var(--status-red-bg)] text-[var(--status-red)] border border-[var(--status-red-border)]">
                         {m?.rgb_counts.red} Red
                       </span>
@@ -634,6 +619,11 @@ export default function App() {
                         {m?.rgb_counts.blue} Blue
                       </span>
                     </div>
+                    <p className="text-[10px] text-[var(--ink-muted)] mt-2 leading-snug">
+                      <strong className="text-[var(--status-red)]">Red:</strong> Overdue/Conflict &bull;{' '}
+                      <strong className="text-[var(--status-green)]">Green:</strong> Active &bull;{' '}
+                      <strong className="text-[var(--status-blue)]">Blue:</strong> Done/Future
+                    </p>
                   </div>
 
                   <div className="p-4 rounded-xl aether-subtle">
@@ -957,7 +947,7 @@ export default function App() {
           <span className="inline-flex items-center gap-1"><kbd className="inline-flex items-center px-1.5 py-0.5 leading-none rounded aether-subtle font-bold">J/K</kbd> Task</span>
           <span className="inline-flex items-center gap-1"><kbd className="inline-flex items-center px-1.5 py-0.5 leading-none rounded aether-subtle font-bold">Enter</kbd> Inspect</span>
           <span className="inline-flex items-center gap-1"><kbd className="inline-flex items-center px-1.5 py-0.5 leading-none rounded aether-subtle font-bold">1-5</kbd> Sections</span>
-          <span className="inline-flex items-center gap-1"><kbd className="inline-flex items-center px-1.5 py-0.5 leading-none rounded aether-subtle font-bold">C/E</kbd> Collapse/Expand</span>
+          <span className="inline-flex items-center gap-1"><kbd className="inline-flex items-center px-1.5 py-0.5 leading-none rounded aether-subtle font-bold">L/E</kbd> Collapse/Expand</span>
           <span className="inline-flex items-center gap-1"><kbd className="inline-flex items-center px-1.5 py-0.5 leading-none rounded aether-subtle font-bold">W/F/G</kbd> Filter</span>
           <span className="inline-flex items-center gap-1"><kbd className="inline-flex items-center px-1.5 py-0.5 leading-none rounded aether-subtle font-bold">T</kbd> Theme</span>
           <span className="inline-flex items-center gap-1"><kbd className="inline-flex items-center px-1.5 py-0.5 leading-none rounded aether-subtle font-bold">?</kbd> Shortcuts</span>
@@ -1015,12 +1005,8 @@ export default function App() {
               </button>
             </div>
             <div className="p-6 overflow-y-auto flex-1">
-              <SortableFilterTable
-                rows={ownerTasksModal.issues}
-                columns={ownerTaskColumns}
-                rowKey={(i) => i.key}
-                defaultSortKey="start_date"
-                defaultSortDir="asc"
+              <IssueTable
+                issues={ownerTasksModal.issues}
                 emptyMessage="No tasks match this selection."
               />
             </div>
