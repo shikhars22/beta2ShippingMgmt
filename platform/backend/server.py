@@ -64,6 +64,10 @@ class UnifiedSyncRequest(BaseModel):
     jira_to_planner_date_source: str = "jira"  # "jira" | "planner" | "both"
 
 
+class CreateJiraFromPlannerRequest(BaseModel):
+    planner_task_ids: list[str]
+
+
 def load_registry() -> dict[str, Any]:
     return json.loads(CONFIG_FILE.read_text(encoding="utf-8"))
 
@@ -800,6 +804,115 @@ def _run_repo_script(script_name: str, extra_env: dict[str, str] | None = None) 
         "stdout": proc.stdout,
         "stderr": proc.stderr,
     }
+
+
+@app.post("/api/projects/{project_id}/create-jira-from-planner")
+def create_jira_from_planner(project_id: str, req: CreateJiraFromPlannerRequest):
+    project = get_project_config(project_id)
+    jira_token = get_jira_token()
+    planner_token = get_planner_token()
+    if not jira_token or not planner_token:
+        raise HTTPException(status_code=400, detail="Jira or Planner credentials missing")
+
+    target_ids = set(req.planner_task_ids)
+    if not target_ids:
+        raise HTTPException(status_code=400, detail="No Planner task IDs selected")
+
+    jira_url = project["jira_url"]
+    jira_auth = (project["jira_username"], jira_token)
+    plan_id = project.get("planner_plan_id", "")
+    cf = project["custom_fields"]
+    owners_by_aad = {o["aad_id"]: o for o in project.get("owners", []) if o.get("aad_id")}
+
+    jp_file = BASE_DIR / "config" / "jira_planner_map.json"
+    jp_map: dict[str, Any] = {}
+    if jp_file.exists():
+        try:
+            jp_map = json.loads(jp_file.read_text(encoding="utf-8"))
+        except Exception:
+            jp_map = {}
+
+    created: list[dict[str, str]] = []
+    with httpx.Client(timeout=30.0) as client:
+        p_tasks = (
+            client.get(
+                f"https://graph.microsoft.com/v1.0/planner/plans/{plan_id}/tasks",
+                headers={"Authorization": f"Bearer {planner_token}"},
+            )
+            .json()
+            .get("value", [])
+        )
+        p_by_id = {t["id"]: t for t in p_tasks}
+
+        # Lookup allowedValues for AssignedTo custom field and transitions
+        sample_res = client.post(
+            f"{jira_url}/rest/api/3/search/jql",
+            auth=jira_auth,
+            json={"jql": f"project = {project['jira_project_key']} ORDER BY key DESC", "maxResults": 1, "fields": ["summary"]},
+        )
+        sample_key = (sample_res.json().get("issues") or [{}])[0].get("key")
+        allowed_owners: list[dict[str, Any]] = []
+        done_tid = None
+        inprog_tid = None
+        if sample_key:
+            meta = client.get(f"{jira_url}/rest/api/2/issue/{sample_key}/editmeta", auth=jira_auth).json()
+            allowed_owners = (meta.get("fields", {}).get(cf["assigned_to"], {}) or {}).get("allowedValues", [])
+            tr = client.get(f"{jira_url}/rest/api/2/issue/{sample_key}/transitions", auth=jira_auth).json()
+            for t in tr.get("transitions", []):
+                if t["name"].lower() == "done":
+                    done_tid = t["id"]
+                elif "progress" in t["name"].lower():
+                    inprog_tid = t["id"]
+
+        for pid in req.planner_task_ids:
+            pt = p_by_id.get(pid)
+            if not pt:
+                continue
+            title = (pt.get("title") or "").strip() or pid
+            p_start = (pt.get("startDateTime") or "")[:10] or None
+            p_due = (pt.get("dueDateTime") or "")[:10] or None
+            pct = pt.get("percentComplete", 0)
+
+            fields: dict[str, Any] = {
+                "project": {"key": project["jira_project_key"]},
+                "issuetype": {"name": "Task"},
+                "summary": title,
+            }
+            if p_start:
+                fields[cf["start_date"]] = p_start
+                fields[cf["planner_start"]] = p_start
+            if p_due:
+                fields["duedate"] = p_due
+                fields[cf["planner_due"]] = p_due
+
+            assign_aads = list((pt.get("assignments") or {}).keys())
+            if assign_aads and assign_aads[0] in owners_by_aad:
+                o_email = owners_by_aad[assign_aads[0]].get("email", "").lower()
+                opt = next((o for o in allowed_owners if o_email and o_email in o.get("value", "").lower()), None)
+                if opt:
+                    fields[cf["assigned_to"]] = {"id": opt["id"]}
+
+            jr = client.post(f"{jira_url}/rest/api/2/issue", auth=jira_auth, json={"fields": fields})
+            if jr.status_code not in (200, 201):
+                continue
+            jkey = jr.json()["key"]
+
+            if pct == 100 and done_tid:
+                client.post(f"{jira_url}/rest/api/2/issue/{jkey}/transitions", auth=jira_auth, json={"transition": {"id": done_tid}})
+            elif pct >= 50 and inprog_tid:
+                client.post(f"{jira_url}/rest/api/2/issue/{jkey}/transitions", auth=jira_auth, json={"transition": {"id": inprog_tid}})
+
+            client.post(
+                f"{jira_url}/rest/api/2/issue/{jkey}/comment",
+                auth=jira_auth,
+                json={"body": f"Created in Jira from Teams Planner task `{pid}` (`{title}`)."},
+            )
+            jp_map[jkey] = {"planner_id": pid, "planner_title": title, "jira_summary": title}
+            created.append({"key": jkey, "planner_id": pid, "summary": title})
+
+    jp_file.write_text(json.dumps(jp_map, indent=2), encoding="utf-8")
+    snapshot = build_snapshot_from_live(project, force_full=False)
+    return {"status": "ok", "created": created, "snapshot": snapshot}
 
 
 @app.post("/api/projects/{project_id}/sync/jira-to-planner")

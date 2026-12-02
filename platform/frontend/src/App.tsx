@@ -82,6 +82,7 @@ export default function App() {
   const [syncModalOpen, setSyncModalOpen] = useState(false);
   const [rebuildConfirmOpen, setRebuildConfirmOpen] = useState(false);
   const [ownerTasksModal, setOwnerTasksModal] = useState<{ title: string; issues: IssueItem[] } | null>(null);
+  const [selectedPlannerIds, setSelectedPlannerIds] = useState<Set<string>>(new Set());
 
   const [collapsed, setCollapsed] = useState<Record<SectionKey, boolean>>({
     kpis: false,
@@ -171,6 +172,31 @@ export default function App() {
       setSyncingAction(null);
     }
   }, [activeProjectId, showToast]);
+
+  const handleCreateSelectedInJira = async () => {
+    const ids = Array.from(selectedPlannerIds);
+    if (ids.length === 0) return;
+    setSyncingAction('create-jira');
+    try {
+      const res = await fetch(`/api/projects/${activeProjectId}/create-jira-from-planner`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ planner_task_ids: ids }),
+      });
+      const data = await res.json();
+      if (res.ok && data.snapshot) {
+        setSnapshot(data.snapshot);
+        setSelectedPlannerIds(new Set());
+        const diffRes = await fetch(`/api/projects/${activeProjectId}/sync-diff`);
+        if (diffRes.ok) setSyncDiff(await diffRes.json());
+        showToast(`Created ${data.created?.length ?? ids.length} issue(s) in Jira and refreshed cache.`);
+      } else {
+        showToast(data.detail || 'Failed to create tasks in Jira');
+      }
+    } finally {
+      setSyncingAction(null);
+    }
+  };
 
   const executeSync = async (
     direction: SyncDirection,
@@ -863,21 +889,78 @@ export default function App() {
                             {syncDiff?.planner_missing_in_jira?.length ?? 0}
                           </span>
                         </div>
-                        {(syncDiff?.planner_missing_in_jira?.length ?? 0) > 0 && (
-                          <div className="p-3 rounded-xl aether-subtle space-y-1 max-h-40 overflow-y-auto text-[11px]">
-                            <div className="font-semibold text-[var(--ink-muted)] uppercase tracking-wider text-[10px]">
-                              Planner Tasks Not Linked to Jira
-                            </div>
-                            {syncDiff?.planner_missing_in_jira?.map((pt) => (
-                              <div key={pt.id} className="flex items-center justify-between gap-2">
-                                <span className="truncate">{pt.title}</span>
-                                <span className="font-mono text-[10px] text-[var(--ink-muted)] shrink-0">
-                                  {pt.percentComplete}%
-                                </span>
+                        {(syncDiff?.planner_missing_in_jira?.length ?? 0) > 0 && (() => {
+                          const missingList = syncDiff?.planner_missing_in_jira || [];
+                          const allSelected = missingList.length > 0 && missingList.every((p) => selectedPlannerIds.has(p.id));
+                          const someSelected = missingList.some((p) => selectedPlannerIds.has(p.id)) && !allSelected;
+                          return (
+                            <div className="p-3 rounded-xl aether-subtle space-y-2 text-[11px]">
+                              <div className="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-[var(--border-hairline)]">
+                                <label className="inline-flex items-center gap-2 font-semibold text-[var(--ink-muted)] uppercase tracking-wider text-[10px] cursor-pointer">
+                                  <input
+                                    type="checkbox"
+                                    checked={allSelected}
+                                    ref={(el) => {
+                                      if (el) el.indeterminate = someSelected;
+                                    }}
+                                    onChange={() => {
+                                      if (allSelected) {
+                                        setSelectedPlannerIds(new Set());
+                                      } else {
+                                        setSelectedPlannerIds(new Set(missingList.map((p) => p.id)));
+                                      }
+                                    }}
+                                    className="rounded accent-[var(--status-blue)]"
+                                  />
+                                  <span>
+                                    {allSelected ? 'Deselect All' : 'Select All'} ({selectedPlannerIds.size}/{missingList.length})
+                                  </span>
+                                </label>
+                                <button
+                                  type="button"
+                                  disabled={selectedPlannerIds.size === 0 || syncingAction !== null}
+                                  onClick={handleCreateSelectedInJira}
+                                  className="px-2.5 py-1 rounded-lg bg-[var(--ink)] text-[var(--canvas)] text-[10px] font-semibold hover:opacity-90 disabled:opacity-40 cursor-pointer"
+                                >
+                                  {syncingAction === 'create-jira'
+                                    ? 'Creating...'
+                                    : `Push Selected to Jira (${selectedPlannerIds.size})`}
+                                </button>
                               </div>
-                            ))}
-                          </div>
-                        )}
+                              <div className="space-y-1 max-h-44 overflow-y-auto">
+                                {missingList.map((pt) => {
+                                  const checked = selectedPlannerIds.has(pt.id);
+                                  return (
+                                    <label
+                                      key={pt.id}
+                                      className="flex items-center justify-between gap-2 py-0.5 px-1 rounded hover:bg-[var(--surface)]/60 cursor-pointer"
+                                    >
+                                      <span className="flex items-center gap-2 min-w-0">
+                                        <input
+                                          type="checkbox"
+                                          checked={checked}
+                                          onChange={() => {
+                                            setSelectedPlannerIds((prev) => {
+                                              const next = new Set(prev);
+                                              if (next.has(pt.id)) next.delete(pt.id);
+                                              else next.add(pt.id);
+                                              return next;
+                                            });
+                                          }}
+                                          className="rounded shrink-0 accent-[var(--status-blue)]"
+                                        />
+                                        <span className="truncate">{pt.title}</span>
+                                      </span>
+                                      <span className="font-mono text-[10px] text-[var(--ink-muted)] shrink-0">
+                                        {pt.percentComplete}%
+                                      </span>
+                                    </label>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          );
+                        })()}
                         <div className="p-3 rounded-xl aether-subtle flex items-center justify-between">
                           <span>Active Teams Planner Tasks Tracked</span>
                           <span className="font-mono font-bold text-sm">{syncDiff?.planner_tasks_active ?? 0}</span>
