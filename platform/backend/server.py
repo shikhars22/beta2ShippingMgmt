@@ -755,13 +755,15 @@ def get_sync_diff(project_id: str):
                     "status": iss["status"],
                 })
 
-    planner_only_b2 = []
+    project = get_project_config(project_id)
+    proj_cat = project.get("planner_category_key", "category1" if project_id == "b2s" else "")
+    planner_missing_in_jira = []
     for pt in snap.get("planner_tasks", []):
         cats = set(pt.get("appliedCategories") or [])
-        if "category1" not in cats:
+        if proj_cat and proj_cat not in cats:
             continue
         if pt["id"] not in mapped_pids and pt["title"].strip().lower() not in jira_titles:
-            planner_only_b2.append({
+            planner_missing_in_jira.append({
                 "id": pt["id"],
                 "title": pt["title"],
                 "percentComplete": pt.get("percentComplete", 0),
@@ -771,7 +773,7 @@ def get_sync_diff(project_id: str):
     return {
         "project_id": project_id,
         "missing_not_done_for_planner": missing_not_done,
-        "planner_only_b2_tasks": planner_only_b2,
+        "planner_missing_in_jira": planner_missing_in_jira,
         "planner_tasks_active": len(snap.get("planner_tasks", [])),
         "red_links_count": snap["metrics"]["red_links_count"],
     }

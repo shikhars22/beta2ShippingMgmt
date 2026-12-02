@@ -134,7 +134,7 @@ export interface SyncDiff {
     owner: string;
     status: string;
   }>;
-  planner_only_b2_tasks?: Array<{
+  planner_missing_in_jira?: Array<{
     id: string;
     title: string;
     percentComplete: number;
