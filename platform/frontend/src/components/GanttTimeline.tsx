@@ -380,7 +380,7 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
         <div className="mt-3 pt-3 border-t border-[var(--border-hairline)] overflow-x-auto">
           <div className="min-w-[860px]">
             {/* Monthly Header */}
-            <div className="grid grid-cols-12 pb-2 mb-1 border-b border-[var(--border-hairline)] text-[11px] font-semibold text-[var(--ink-muted)]">
+            <div className="grid grid-cols-12 px-2 pb-2 pt-3 mb-1 border-b border-[var(--border-hairline)] text-[11px] font-semibold text-[var(--ink-muted)]">
               <div className="col-span-4 pr-3 flex items-center gap-1.5">
                 <button
                   type="button"
@@ -405,10 +405,10 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                 {todayPct !== null && (
                   <div
                     style={{ left: `${todayPct}%` }}
-                    className="absolute top-0 bottom-0 border-l-2 border-[var(--status-red)] z-10 pointer-events-none"
+                    className="absolute top-0 bottom-0 w-[2px] bg-[var(--status-red)] z-20 pointer-events-none"
                     title="Today"
                   >
-                    <span className=" -translate-x-1/2 -top-1 relative inline-block px-1 py-0 text-[9px] font-bold rounded bg-[var(--status-red)] text-white">
+                    <span className="absolute -top-4 -translate-x-1/2 px-1.5 py-0.5 leading-none text-[9px] font-bold rounded bg-[var(--status-red)] text-white whitespace-nowrap shadow-xs">
                       Today
                     </span>
                   </div>
@@ -417,7 +417,19 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
             </div>
 
             {/* Epic Rows */}
-            <div className="max-h-[460px] overflow-y-auto divide-y divide-[var(--border-hairline)] pr-1">
+            <div className="max-h-[460px] overflow-y-auto">
+              <div className="relative divide-y divide-[var(--border-hairline)]">
+                {todayPct !== null && (
+                  <div className="pointer-events-none absolute inset-0 grid grid-cols-12 px-2 z-10">
+                    <div className="col-span-4" />
+                    <div className="col-span-8 relative">
+                      <div
+                        style={{ left: `${todayPct}%` }}
+                        className="absolute top-0 bottom-0 w-[2px] bg-[var(--status-red)]/80"
+                      />
+                    </div>
+                  </div>
+                )}
               {epicGroups.map((grp) => {
                 const ep = grp.epic;
                 const isExpanded = !!expandedEpics[ep.key];
@@ -428,7 +440,7 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                     {/* Epic Parent Row */}
                     <div
                       onClick={() => setExpandedEpics((p) => ({ ...p, [ep.key]: !p[ep.key] }))}
-                      className="grid grid-cols-12 items-center py-2.5 px-1.5 cursor-pointer hover:bg-[var(--surface-subtle)] transition font-medium"
+                      className="grid grid-cols-12 items-center py-2.5 px-2 cursor-pointer hover:bg-[var(--surface-subtle)] transition font-medium"
                     >
                       <div className="col-span-4 pr-3 flex items-center gap-1.5 min-w-0">
                         {isExpanded ? (
@@ -459,12 +471,6 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                             className="absolute top-0 bottom-0 w-px bg-[var(--border-hairline)] opacity-60"
                           />
                         ))}
-                        {todayPct !== null && (
-                          <div
-                            style={{ left: `${todayPct}%` }}
-                            className="absolute top-0 bottom-0 border-l-2 border-dashed border-[var(--status-red)]/70 z-10 pointer-events-none"
-                          />
-                        )}
                         {epBar && (() => {
                           const total = grp.tasks.length || 1;
                           const redCnt = grp.tasks.filter((t) => t.rgb === 'red').length;
@@ -522,13 +528,13 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                               if (vIdx >= 0) setSelectedIdx(vIdx);
                               setSelectedIssue(iss);
                             }}
-                            className={`grid grid-cols-12 items-center py-1 pl-5 pr-2 cursor-pointer transition rounded-lg ${
+                            className={`grid grid-cols-12 items-center py-1 px-2 cursor-pointer transition rounded-lg ${
                               isSelected
                                 ? 'bg-[var(--surface-subtle)] ring-1 ring-[var(--ink)]/30'
                                 : 'hover:bg-[var(--surface-subtle)]/70'
                             }`}
                           >
-                            <div className="col-span-4 pr-2 min-w-0 flex items-center justify-between gap-2">
+                            <div className="col-span-4 pl-3 pr-3 min-w-0 flex items-center justify-between gap-2">
                               <div className="flex items-center gap-1.5 min-w-0">
                                 <a
                                   href={`${JIRA_BROWSE}${iss.key}`}
@@ -564,12 +570,6 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                                   className="absolute top-0 bottom-0 w-px bg-[var(--border-hairline)] opacity-50"
                                 />
                               ))}
-                              {todayPct !== null && (
-                                <div
-                                  style={{ left: `${todayPct}%` }}
-                                  className="absolute top-0 bottom-0 border-l-2 border-dashed border-[var(--status-red)]/60 z-10 pointer-events-none"
-                                />
-                              )}
                               {jiraPos && (
                                 <div
                                   style={jiraPos}
@@ -597,6 +597,7 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
                   No tasks match the selected filters.
                 </div>
               )}
+              </div>
             </div>
           </div>
         </div>
