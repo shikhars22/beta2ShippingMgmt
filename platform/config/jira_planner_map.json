@@ -413,5 +413,15 @@
     "planner_id": "NDZ15k9JYEWlKuAYfv13JOEAHsCH",
     "planner_title": "[GATE 4B] Stage, Inspect, and Kit Wave 2 Custom & Long-Lead Parts - W2",
     "jira_summary": "[GATE 4B] Stage, Inspect, and Kit Wave 2 Custom & Long-Lead Parts - W2"
+  },
+  "B2S-136": {
+    "planner_id": "fOs-qAYzNU2y1wQ9zM3m9OEACMOE",
+    "planner_title": "Order Beta 2 RTD Filter Enclosure Cable Electrical Parts",
+    "jira_summary": "Order Beta 2 RTD Filter Enclosure Cable Electrical Parts"
+  },
+  "B2S-137": {
+    "planner_id": "SyMzIjk6LkaM0FBGn3AxC-EAD7d5",
+    "planner_title": "Information about VDL interfaces requested from Alix Labs to avoid issues for Beta 2",
+    "jira_summary": "Information about VDL interfaces requested from Alix Labs to avoid issues for Beta 2"
   }
 }
